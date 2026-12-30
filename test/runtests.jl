@@ -8,4 +8,5 @@ using Test
     @testset "Staffing rules" include("management_tests.jl")
     @testset "Processes and runs" include("run_tests.jl")
     @testset "Script" include("script_tests.jl")
+    @testset "Window settings and results" include("gui_tests.jl")
 end
