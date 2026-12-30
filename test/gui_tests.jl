@@ -1,8 +1,10 @@
 # Tests of the parts of the window in gui/ that don't need GLMakie.
 
-using SoftwareDevelopmentModel: UNLIMITED_STAFFING
+using EventLoom: history_data
+using SoftwareDevelopmentModel: UNLIMITED_STAFFING, run_model, simulate_projects
 
 include("../gui/settings.jl")
+include("../gui/results.jl")
 
 # The window's starting values, as they are typed, with some of them changed.
 settings(; changes...) =
@@ -42,4 +44,93 @@ end
     @test_throws "Projects must be a whole number from 1 to 200" settings(projects = "ten")
     @test_throws "Development staff must be blank, unlimited, or a whole number of 1 or more" (
         settings(development = "0"))
+end
+
+# The results of the settings, with their runs added in the given order.
+function results_of(settings, order = 1:settings.runs)
+    results = Results(settings)
+    for i in order
+        run = settings.first_run + i - 1
+        add_run!(results, run, run_data(settings.projects, run, settings.staffing,
+                                        settings.min_utilization))
+    end
+    results
+end
+
+@testset "results are the same as run_model's, in whatever order the runs finish" begin
+    results = results_of(settings(projects = "10", runs = "3", development = "30"), (3, 1, 2))
+    model = redirect_stdout(devnull) do
+        run_model(10; runs = 3, staffing = results.settings.staffing)
+    end
+    @test mean_delays(results) == history_data(model.mean_delays).values
+    @test longest_delays(results) == history_data(model.longest_delays).values
+    @test delays(results) == history_data(model.delays).values
+    for (i, area) in enumerate(GUI_AREAS)
+        @test most_staff(results, area) == history_data(last(model.maximums[i])).values
+    end
+end
+
+@testset "min_utilization and the first run are used" begin
+    results = results_of(settings(projects = "10", first_run = "5", min_utilization = 0))
+    @test maximum(delays(results)) < 1e-6
+    results = results_of(settings(projects = "10", first_run = "5"))
+    @test delays(results) == [p.cum_delay for p in simulate_projects(10, 5).projects]
+end
+
+@testset "a run's data has each area's staff over time" begin
+    data = run_data(10, 0, UNLIMITED_STAFFING, 0.95)
+    areas = simulate_projects(10, 0).areas
+    @test length(data.histories) == length(data.most_staff) == 3
+    for i in 1:3
+        @test data.histories[i] == history_data(areas[i].assigned)
+        @test maximum(data.histories[i].values) == data.most_staff[i]
+    end
+end
+
+@testset "results can be read while runs are missing" begin
+    empty_results = Results(settings(runs = "3"))
+    @test runs_done(empty_results) == 0
+    @test mean_delays(empty_results) == longest_delays(empty_results) == []
+    @test delays(empty_results) == most_staff(empty_results, :testing) == []
+    partial = results_of(settings(projects = "5", runs = "3"), (2,))
+    @test runs_done(partial) == 1
+    @test !isfull(partial)
+    @test length(delays(partial)) == 5
+    @test isfull(results_of(settings(projects = "5", runs = "2")))
+end
+
+@testset "one run is comparable with one run, and many with many" begin
+    one_run, many_runs = Results(settings()), Results(settings(runs = "2"))
+    @test is_single(one_run) && !is_single(many_runs)
+    @test comparable(one_run, one_run) && comparable(many_runs, Results(settings(runs = "9")))
+    @test !comparable(one_run, many_runs)
+end
+
+@testset "bin edges cover every value, and are the same for all of the vectors" begin
+    edges = bin_edges([1.0, 5.0], [3.0, 9.0])
+    @test length(edges) == 31
+    @test first(edges) <= 1 && last(edges) > 9
+    @test length(bin_edges([1, 5]; bins = 10)) == 11
+    for values in ([0.0, 0.0], [476, 476], Float64[], [1e6, 1e6])
+        edges = bin_edges(values)
+        @test issorted(edges; lt = <=)
+        @test all(first(edges) .<= values .< last(edges))
+    end
+end
+
+@testset "the summary has the numbers, beside those of the previous result" begin
+    @test summary_text(Results(settings())) == "No runs yet"
+    results = results_of(settings(projects = "10", runs = "2", development = "30"))
+    text = summary_text(results)
+    @test occursin("Mean delay", text)
+    @test occursin(string(round(sum(delays(results)) / 20; digits = 1)), text)
+    @test occursin("2 of 2", text)
+    @test occursin(r"Development staff +30\b", text)
+    @test !occursin("Previous", text)
+    before = results_of(settings(projects = "10", runs = "2", min_utilization = 0))
+    text = summary_text(results, before)
+    @test occursin("Previous", text)
+    @test occursin(r"Min. utilization +0.95 +0.0\b", text)
+    @test occursin(r"Development staff +30 +unlimited\b", text)
+    @test allequal(length.(split(text, '\n')))
 end
