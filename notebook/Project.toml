@@ -1,6 +1,7 @@
 [deps]
 CairoMakie = "13f3f980-e62b-5c42-98c6-ff1f3baf88f0"
 EventLoom = "c6d6b537-03fe-48ad-a0a6-78d7d5c1ec97"
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 Pluto = "c3e4b0f8-55cb-11ea-2926-15256bba5781"
 PlutoUI = "7f904dfe-b85e-4ff6-b463-dae2292396a8"
 SoftwareDevelopmentModel = "66d527e2-ce60-4f22-8546-8afd5bf3ff48"
