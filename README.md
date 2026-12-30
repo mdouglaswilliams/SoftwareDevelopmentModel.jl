@@ -18,8 +18,10 @@ It is a port of a model written in Racket in 2011. It uses
 
 ## Running it
 
-It was developed and tested with Julia 1.13. Earlier versions, from 1.10, may work, but
-haven't been tried. From this folder, install the packages it uses, and then run
+It needs Julia 1.10 or later, and is tested on 1.10 and the latest release. `Manifest.toml`
+pins the package versions for Julia 1.13: with an earlier version, delete it first.
+
+From this folder, install the packages it uses, and then run
 the model:
 
 ```
