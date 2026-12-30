@@ -89,7 +89,7 @@ function summary_text(results::Results, previous = nothing)
     runs_done(results) == 0 && return "No runs yet"
     shown = isnothing(previous) || runs_done(previous) == 0 ? [results] : [results, previous]
     columns = summary_column.(shown)
-    headings = ["This result", "Previous"][1:length(shown)]
+    headings = ["This result", "Previous (grey)"][1:length(shown)]
     labels = first.(columns[1])
     label_width = maximum(length, labels)
     widths = [maximum(length, [h; last.(c)]) for (h, c) in zip(headings, columns)]

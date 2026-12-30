@@ -1,0 +1,160 @@
+# The window: its controls, and the charts of the results.
+
+using GLMakie
+
+include("runner.jl")
+
+const COLOR = :steelblue
+const PREVIOUS_COLOR = (:gray, 0.5)
+"The longest time between drawings while runs finish, in seconds."
+const DRAW_INTERVAL = 0.1
+
+"""
+    show_window(runner; visible = true)
+
+Show the window, which does its runs with `runner`. Return its parts as
+`(; figure, screen, runner, controls, status, axes, summary)`.
+"""
+function show_window(runner::Runner; visible = true)
+    figure = Figure(size = (1200, 850))
+    controls = add_controls!(figure[1, 1:2])
+    status = Label(figure[2, 1:2], "Click Run to start"; halign = :left, tellwidth = false)
+    left, right = GridLayout(figure[3, 1]), GridLayout(figure[3, 2])
+    axes = (; (area => Axis(left[i, 1]) for (i, area) in enumerate(GUI_AREAS))...,
+            delays = Axis(right[1, 1]))
+    summary = Label(right[2, 1], ""; font = "DejaVu Sans Mono", fontsize = 13,
+                    justification = :left, halign = :left, valign = :top, tellwidth = false)
+    colsize!(figure.layout, 1, Relative(0.55))
+    draw!(axes, summary, nothing, nothing)
+    screen = display(GLMakie.Screen(; visible, title = "Software Development Model"), figure)
+    shown = nothing          # the results in the charts
+    last_drawn = 0.0
+
+    function run!()
+        isrunning(runner) && return
+        settings = try
+            read_settings(controls)
+        catch e
+            e isa ArgumentError || rethrow()
+            status.text[] = e.msg
+            return
+        end
+        previous = shown
+        status.text[] = isnothing(previous) ?
+            "Running. The first run takes longer, as the model has to be compiled" : "Running"
+        function on_run(results)
+            isopen(screen) || return stop!(runner)
+            (isfull(results) || time() - last_drawn < DRAW_INTERVAL) && return
+            status.text[] = "$(runs_done(results)) of $(settings.runs) runs"
+            draw!(axes, summary, results, previous)
+            last_drawn = time()
+        end
+        function on_done(results, error)
+            isopen(screen) || return
+            done = runs_done(results)
+            if done > 0
+                shown = results
+                draw!(axes, summary, results, previous)
+            end
+            status.text[] = !isnothing(error) ? "Error: $(short_message(error))" :
+                isfull(results) ? "Done: $done $(done == 1 ? "run" : "runs")" :
+                "Stopped after $done of $(settings.runs) runs"
+        end
+        start!(runner, settings; on_run, on_done)
+        nothing
+    end
+
+    on(_ -> run!(), controls.run.clicks)
+    on(_ -> stop!(runner), controls.stop.clicks)
+    (; figure, screen, runner, controls, status, axes, summary)
+end
+
+"Add the boxes, the slider and the buttons at a place in the figure, and return them by name."
+function add_controls!(place)
+    grid = GridLayout(place; tellwidth = false, halign = :left)
+    options, staff = GridLayout(grid[1, 1]; halign = :left), GridLayout(grid[2, 1]; halign = :left)
+    function box!(row, i, label; options...)
+        Label(row[1, 2i - 1], label)
+        Textbox(row[1, 2i]; width = 90, options...)
+    end
+    projects = box!(options, 1, "Projects"; stored_string = "100")
+    runs = box!(options, 2, "Runs"; stored_string = "1")
+    first_run = box!(options, 3, "First run"; stored_string = "0")
+    Label(options[1, 7], "Min. utilization")
+    min_utilization = Slider(options[1, 8]; range = 0:0.05:1, startvalue = 0.95, width = 200)
+    Label(options[1, 9], lift(string, min_utilization.value); width = 35, halign = :left)
+    boxes = (; (area => box!(staff, i, "$(AREA_TITLES[area]) staff"; placeholder = "unlimited")
+                for (i, area) in enumerate(GUI_AREAS))...)
+    run = Button(staff[1, 7]; label = "Run", width = 80)
+    stop = Button(staff[1, 8]; label = "Stop", width = 80)
+    (; projects, runs, first_run, min_utilization, boxes..., run, stop)
+end
+
+"""
+Return the `Settings` in the controls, or throw an `ArgumentError`. A box counts as it is
+typed, even if Enter wasn't pressed, and is then shown as accepted.
+"""
+function read_settings(controls)
+    boxes = (:projects, :runs, :first_run, GUI_AREAS...)
+    typed = (; (name => something(controls[name].displayed_string[], "") for name in boxes)...)
+    settings = parse_settings(; typed..., min_utilization = controls.min_utilization.value[])
+    for name in boxes
+        isempty(strip(typed[name])) || (controls[name].stored_string[] = typed[name])
+    end
+    settings
+end
+
+"Return the first line of what an error in a run says, without the processes it came through."
+function short_message(error)
+    text = replace(sprint(showerror, error), r"^On worker \d+:\s*" => "")
+    first(first(split(text, '\n')), 150)
+end
+
+"""
+    draw!(axes, summary, results, previous)
+
+Draw the results, and the previous ones behind them if both are of one run or both of many.
+Either can be `nothing`.
+"""
+function draw!(axes, summary, results, previous)
+    foreach(empty!, axes)
+    isnothing(results) || isnothing(previous) || comparable(results, previous) ||
+        (previous = nothing)
+    single = isnothing(results) || is_single(results)
+    for (i, area) in enumerate(GUI_AREAS)
+        ax = axes[area]
+        ax.title = AREA_TITLES[area] * (single ? ": staff assigned" : ": most staff in a run")
+        ax.xlabel = single ? "Days" : "People"
+        ax.ylabel = single ? "People" : "Share of runs"
+        isnothing(results) && continue
+        if single
+            for (r, color) in ((previous, PREVIOUS_COLOR), (results, COLOR))
+                isnothing(r) && continue
+                history = only(finished(r)).histories[i]
+                stairs!(ax, Point2f.(history.times, history.values); step = :post, color)
+            end
+            limit = Dict(results.settings.staffing)[area]
+            isinf(limit) || hlines!(ax, limit; color = :firebrick, linestyle = :dash)
+        else
+            histograms!(ax, r -> most_staff(r, area), results, previous)
+        end
+    end
+    axes.delays.title = single ? "Project delays" : "Mean project delay in a run"
+    axes.delays.xlabel = "Days"
+    axes.delays.ylabel = single ? "Share of projects" : "Share of runs"
+    isnothing(results) && return
+    histograms!(axes.delays, single ? delays : mean_delays, results, previous)
+    foreach(autolimits!, axes)
+    summary.text[] = summary_text(results, previous)
+    nothing
+end
+
+"Draw a histogram of `values(results)`, in front of the previous one, with the same bins."
+function histograms!(ax, values, results, previous)
+    shown = isnothing(previous) ? [values(results)] : [values(previous), values(results)]
+    colors = isnothing(previous) ? [COLOR] : [PREVIOUS_COLOR, (COLOR, 0.7)]
+    bins = bin_edges(shown...)
+    for (data, color) in zip(shown, colors)
+        hist!(ax, data; bins, normalization = :probability, color)
+    end
+end

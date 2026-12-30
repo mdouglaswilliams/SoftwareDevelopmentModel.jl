@@ -7,4 +7,5 @@ using Test
 
 @testset "Window" begin
     @testset "Runner" include("runner_tests.jl")
+    @testset "Window" include("window_tests.jl")
 end
