@@ -47,6 +47,9 @@ run_model(10; trace = true)  # print what happens to each project
 # Limited staff. Give every functional area.
 run_model(100; staffing = [:project_management => 50, :development => 200,
                            :testing => 100, :maintenance => 10])
+
+# Always ask for enough people to finish on time, however busy they would be.
+run_model(100; min_utilization = 0)
 ```
 
 The run number seeds the random numbers, so the results are the same every time with the
@@ -100,7 +103,7 @@ Planning and requirements is on top of the COCOMO estimates, so the shares add u
 than 100%. No activity uses the fourth area, maintenance.
 
 An activity asks for the people it needs to finish on time, as long as they would be at
-least 95% busy. If not, it asks for fewer, and takes longer. So **projects can be late even
+least 95% busy, which the `min_utilization` setting changes. If not, it asks for fewer, and takes longer. So **projects can be late even
 with unlimited staff**. For example, work for 2.6 people gets 2.
 
 ### Staffing rules
@@ -141,6 +144,20 @@ In the same 500 runs, the delays come only from asking for fewer people than the
 With the limited staff in the example above, the mean delay in one run rises from 19 days to
 358, and the longest from 68 days to 1,619.
 
+### Always asking for enough people
+
+With `min_utilization = 0`, activities always round up the people they ask for. This compares
+it with the default of 0.95, for the same projects as above and unlimited staff:
+
+| Mean over 500 runs | 0.95 | 0 |
+|---|---|---|
+| Mean project delay, in days | 17.4 | 0 |
+| Longest project delay, in days | 72.2 | 0 |
+| Staff time, as a share of the work | 100.7% | 102.0% |
+| Most development staff needed | 1,216 | 1,219 |
+
+With limited staff it matters less, as most of the delay is then waiting for staff.
+
 ## Differences from the Racket model
 
 The projects, formulas, activities and rules are the same. These are different:
@@ -150,6 +167,7 @@ The projects, formulas, activities and rules are the same. These are different:
 - The staffing rules make a list of the staffing changes, and the functional area sends them
   to the projects after the rules have finished. In Racket, the rules call the projects
   themselves.
+- The utilization at which staffing rounds up is a setting. In Racket, it is always 95%.
 - `run_model` prints the projects' delays. The Racket model only shows them in its trace.
 - A run in which some projects never finish, for example because an area has no staff, is an
   error.

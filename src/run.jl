@@ -12,17 +12,22 @@ const UNLIMITED_STAFFING = [
 ]
 
 """
-    simulate(start, staffing = UNLIMITED_STAFFING; trace = false)
+    simulate(start, staffing = UNLIMITED_STAFFING; min_utilization = $MIN_UTILIZATION,
+             trace = false)
 
 Run one simulation of the functional areas in `staffing`, a list of `name => staff` pairs.
 `start(develop)` is called at time 0 to schedule the projects: `develop(project; at)` starts
 the development of a project at time `at`, which is the current time by default.
+`min_utilization`, from 0 to 1, is as for [`activity_staffing`](@ref).
 
 Return the functional areas, the projects in the order `develop` was called for them, and
 the time the simulation ended, as `(; areas, projects, end_time)`. Throw an error if some
 developments never finish because they are stuck.
 """
-function simulate(start, staffing = UNLIMITED_STAFFING; trace::Bool = false)
+function simulate(start, staffing = UNLIMITED_STAFFING;
+                  min_utilization::Real = MIN_UTILIZATION, trace::Bool = false)
+    0 <= min_utilization <= 1 ||
+        throw(ArgumentError("min_utilization must be from 0 to 1, given $min_utilization"))
     projects = Project[]
     areas, end_time, stuck = @simulation begin
         areas = [FunctionalArea(name, staff) for (name, staff) in staffing]
@@ -33,7 +38,7 @@ function simulate(start, staffing = UNLIMITED_STAFFING; trace::Bool = false)
         function develop(project; at = current_time())
             push!(projects, project)
             project_trace(trace, description(project))
-            @schedule at at project_development(project, by_name, trace)
+            @schedule at at project_development(project, by_name, min_utilization, trace)
         end
         start(develop)
         start_simulation()
@@ -47,24 +52,29 @@ function simulate(start, staffing = UNLIMITED_STAFFING; trace::Bool = false)
 end
 
 """
-    simulate_projects(n, run, staffing = UNLIMITED_STAFFING; trace = false)
+    simulate_projects(n, run, staffing = UNLIMITED_STAFFING; options...)
 
-Run one simulation of `n` random projects, and return what [`simulate`](@ref) does. The run
-number seeds the random numbers.
+Run one simulation of `n` random projects, with the options of [`simulate`](@ref), and return
+what it does. The run number seeds the random numbers.
 """
-simulate_projects(n::Int, run::Int, staffing = UNLIMITED_STAFFING; trace::Bool = false) =
-    simulate(staffing; trace) do develop
+simulate_projects(n::Int, run::Int, staffing = UNLIMITED_STAFFING; options...) =
+    simulate(staffing; options...) do develop
         @schedule at 0.0 project_generator(n, run, develop)
     end
 
 """
-    run_model(n; runs = 1, staffing = UNLIMITED_STAFFING, trace = false)
+    run_model(n; runs = 1, staffing = UNLIMITED_STAFFING,
+              min_utilization = $MIN_UTILIZATION, trace = false)
 
 Run the model with `n` random projects, `runs` times, and print the results. If there is one
 run, they start with the statistics of each functional area and of the projects' delays. Then
 come the statistics, over the runs, of each area's maximum assigned staff, and of the mean and
 the longest project delay in a run. `trace = true` also prints what happens to each project,
 which is a lot of output.
+
+`min_utilization`, from 0 to 1, is how busy people must be for a project to ask for enough of
+them to finish on time. If they would be less busy, it asks for fewer, and is late. With 0,
+projects always ask for enough people.
 
 A project's delay is the time its activities took beyond their estimated development times.
 
@@ -75,13 +85,15 @@ variables that keep their history, so EventLoom's `plot_history` can plot them:
 - `delays`: the delay of every project in every run
 - `mean_delays` and `longest_delays`: the mean and the longest project delay in each run
 """
-function run_model(n::Int; runs::Int = 1, staffing = UNLIMITED_STAFFING, trace::Bool = false)
+function run_model(n::Int; runs::Int = 1, staffing = UNLIMITED_STAFFING,
+                   min_utilization::Real = MIN_UTILIZATION, trace::Bool = false)
     maximums = [name => Variable{Int}(; data = :tally, history = true)
                 for (name, _) in staffing]
     delays, mean_delays, longest_delays =
         (Variable{Float64}(; data = :tally, history = true) for _ in 1:3)
     for run in 0:(runs - 1)
-        (; areas, projects) = simulate_projects(n, run, staffing; trace)
+        (; areas, projects) = simulate_projects(n, run, staffing;
+                                               min_utilization, trace)
         for ((_, most_staff), area) in zip(maximums, areas)
             most_staff[] = area.assigned.stats.max
         end

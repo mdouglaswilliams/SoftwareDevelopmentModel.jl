@@ -55,22 +55,27 @@ Return the estimated development time of an activity of the project, in months.
 development_time(activity::Activity, project::Project) =
     activity.schedule * development_time(project)
 
+"The default of `min_utilization`, which is the Racket model's value."
+const MIN_UTILIZATION = 0.95
+
 """
-    activity_staffing(activity, project)
+    activity_staffing(activity, project; min_utilization = $MIN_UTILIZATION)
 
 Return the desired staffing of an activity of the project, and the utilization of that
 staff, from 0.0 to 1.0.
 
-The staffing is the most people, up to the number needed to finish on time, that are at
-least 95% used, and at least one. When rounding up would leave people less used than that,
-it is rounded down instead. The activity then takes longer than its estimated development
-time, even if it gets all the staff it asks for.
+The staffing is the most people, up to the number needed to finish on time, whose
+utilization is at least `min_utilization`, and at least one. When rounding up would leave
+people less used than that, it is rounded down instead. The activity then takes longer than
+its estimated development time, even if it gets all the staff it asks for. A
+`min_utilization` of 0 always rounds up, and 1 rounds down unless the staffing is exact.
 """
-function activity_staffing(activity::Activity, project::Project)
+function activity_staffing(activity::Activity, project::Project;
+                           min_utilization::Real = MIN_UTILIZATION)
     effort = programmer_months(activity, project)
     time = development_time(activity, project)
     staffing = ceil(Int, effort / time)
-    while staffing > 1 && effort / (staffing * time) < 0.95
+    while staffing > 1 && effort / (staffing * time) < min_utilization
         staffing -= 1
     end
     staffing, min(1.0, effort / (staffing * time))
@@ -85,10 +90,11 @@ const DAYS_PER_MONTH = 20.0
 project_trace(trace::Bool, line) = trace && println("$(current_time()): $line")
 
 """
-    project_development(project, areas, trace)
+    project_development(project, areas, min_utilization, trace)
 
 The process that develops a project, going through its activities in order. `areas` maps the
-name of each functional area to its [`FunctionalArea`](@ref). If `trace` is true, it prints
+name of each functional area to its [`FunctionalArea`](@ref), and `min_utilization` is as for
+[`activity_staffing`](@ref). If `trace` is true, it prints
 what happens to the project.
 
 For each activity, it asks the activity's area for the desired staff and works until the
@@ -96,7 +102,8 @@ activity is complete, however often its staff changes meanwhile. It keeps its st
 next activity if that is in the same area, and releases them if not. The project's
 `cum_delay` accumulates the time its activities take beyond their estimates.
 """
-@process project_development(project::Project, areas, trace::Bool) begin
+@process project_development(project::Project, areas, min_utilization::Real,
+                             trace::Bool) begin
     project_trace(trace, "$(project.name) development started")
     staff = Variable(0)
     for activity in ACTIVITIES
@@ -104,7 +111,7 @@ next activity if that is in the same area, and releases them if not. The project
         label = "$(project.name) $(activity.name)"
         effort = programmer_months(activity, project)
         ideal_end = current_time() + DAYS_PER_MONTH * development_time(activity, project)
-        desired, utilization = activity_staffing(activity, project)
+        desired, utilization = activity_staffing(activity, project; min_utilization)
         project_trace(trace, "$label desired staffing is $desired with $utilization utilization")
         @send area.process request_staffing(project, desired - staff[])
         # Work with the staff the area assigns, which it can change at any time

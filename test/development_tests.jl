@@ -63,3 +63,14 @@ end
     @test first.(result) == [1, 2, 3, 3, 2]
     @test last.(result) == [1.0, 1.0, 1.0, 1.0, 1.0]
 end
+
+# The work needs 1.42, 2.60, 3.54, 3.58 and 2.57 people.
+@testset "min_utilization sets how busy people must be for staffing to round up" begin
+    project = project_of(:applications, 10_000)
+    staff(min_utilization) = [activity_staffing(a, project; min_utilization)[1] for a in ACTIVITIES]
+    @test staff(0) == [2, 3, 4, 4, 3]
+    @test staff(0.86) == [1, 3, 4, 4, 2]    # 71%, 87%, 89%, 89% and 86% (0.856) busy
+    @test staff(0.95) == [1, 2, 3, 3, 2]
+    @test staff(1) == [1, 2, 3, 3, 2]
+    @test activity_staffing(ACTIVITIES[2], project; min_utilization = 0)[2] ≈ 2.5951 / 3 atol = 1e-4
+end

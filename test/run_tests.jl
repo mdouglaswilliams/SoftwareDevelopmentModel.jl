@@ -231,3 +231,20 @@ end
     @test history_data(results.mean_delays).values ≈ sum.(each) ./ 10
     @test history_data(results.longest_delays).values == maximum.(each)
 end
+
+@testset "with a min_utilization of 0, unlimited staff means no delays" begin
+    local results
+    printed(() -> results = run_model(30; runs = 3, min_utilization = 0))
+    @test results.delays.stats.n == 90
+    @test results.delays.stats.max ≈ 0 atol = 1e-6
+end
+
+@testset "the default min_utilization is 0.95" begin
+    delays(; options...) = [p.cum_delay for p in simulate_projects(20, 1; options...).projects]
+    @test delays() == delays(; min_utilization = 0.95)
+    @test delays() != delays(; min_utilization = 0.5)
+end
+
+@testset "a min_utilization outside 0 to 1 is an error: $bad" for bad in (-0.1, 1.1, 95, NaN)
+    @test_throws ArgumentError run_model(5; min_utilization = bad)
+end
