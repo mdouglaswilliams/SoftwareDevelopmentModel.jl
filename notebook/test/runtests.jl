@@ -119,19 +119,27 @@ end)
     @test wait_labels(30) == 0
 end
 
-@testset "lessons 4 to 6 work at both ends of their controls, in time to feel live" begin
-    lowest = (projects = 10, run_number = 0, org_management = 20, org_development = 100,
-              org_testing = 50, runs = 1, my_management = 20, my_development = 100,
-              my_testing = 50)
-    highest = (projects = 100, run_number = 20, org_management = 400,
-               org_development = 2_000, org_testing = 1_000, runs = 100, my_management = 400,
-               my_development = 2_000, my_testing = 1_000)
+# Each lesson has its own controls, so a student waits for one lesson at a time
+@testset "$lesson works at both ends of its controls, in time to feel live" for
+        (lesson, lowest, highest) in (
+    ("lesson 4",
+     (projects = 10, run_number = 0, org_management = 20, org_development = 100,
+      org_testing = 50),
+     (projects = 100, run_number = 20, org_management = 400, org_development = 2_000,
+      org_testing = 1_000)),
+    ("lesson 5", (runs = 1,), (runs = 100,)),
+    ("lesson 6",
+     (my_management = 20, my_development = 100, my_testing = 50),
+     (my_management = 400, my_development = 2_000, my_testing = 1_000)))
     for values in (lowest, highest)              # the first time also compiles
         set!(; values...)
         @test isempty(red_cells())
     end
-    @test (@elapsed set!(; lowest...)) < 5
-    @test (@elapsed set!(; highest...)) < 5
+    # The faster of two tries, as other programs can slow one of them down
+    tries = [(@elapsed(set!(; lowest...)), @elapsed(set!(; highest...))) for _ in 1:2]
+    @info "$lesson, in seconds, at the lowest and the highest" tries
+    @test minimum(first, tries) < 5
+    @test minimum(last, tries) < 5
 end
 
 "The text of the cell that shows the result of the exercise."
