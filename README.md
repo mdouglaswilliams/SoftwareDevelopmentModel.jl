@@ -113,7 +113,8 @@ julia --project=notebook -e 'using Pkg; Pkg.instantiate()'
 julia --project=notebook notebook/start.jl
 ```
 
-It opens in the browser. The charts take a minute or two to appear the first time.
+It opens in the browser. The charts take a minute or two to appear the first time. Moving a
+slider changes nothing in the notebook's file, but Pluto saves any change to its text or code.
 
 People without Julia can read it as a web page, on which the sliders don't work. This writes
 the page to `notebook/teaching.html`:

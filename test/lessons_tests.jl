@@ -5,9 +5,10 @@ using SoftwareDevelopmentModel: ACTIVITIES, run_model
 
 # In a module of its own, as it includes the same files of the window as gui_tests.jl
 include("../notebook/lessons.jl")
-using .Lessons: activity_plan, make_project, make_staffing, many_runs, share_full, staff_timeline, total_staff
+# Not make_project, as project_tests.jl has another one
+using .Lessons: activity_plan, make_staffing, many_runs, share_full, staff_timeline, total_staff
 
-lesson_project = make_project(:A, :applications, 10_000, 5.0)
+lesson_project = Lessons.make_project(:A, :applications, 10_000, 5.0)
 
 @testset "a project's plan has the staff it asks for" begin
     @test [a.staff for a in activity_plan(lesson_project; min_utilization = 0.95)] ==
@@ -23,8 +24,8 @@ end
 end
 
 two_projects(staffing) = staff_timeline(staffing; min_utilization = 0.95) do develop
-    develop(make_project(:R, :applications, 10_000, 1.0))
-    develop(make_project(:C, :applications, 10_000, 9.0); at = 5.0)
+    develop(Lessons.make_project(:R, :applications, 10_000, 1.0))
+    develop(Lessons.make_project(:C, :applications, 10_000, 9.0); at = 5.0)
 end
 
 @testset "a critical project takes the only manager, and the other one waits" begin

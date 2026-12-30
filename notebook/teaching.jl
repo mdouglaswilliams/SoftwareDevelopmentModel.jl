@@ -20,6 +20,16 @@ macro bind(def, element)
     #! format: on
 end
 
+# ╔═╡ 952f60d0-0458-11f2-b2b6-4782c5a29eb2
+begin
+	import Pkg
+	Pkg.activate(@__DIR__; io = devnull)
+	using CairoMakie
+	# Not `using`, as Makie has a Slider too
+	import PlutoUI
+	L = include(joinpath(@__DIR__, "lessons.jl"))
+end;
+
 # ╔═╡ 952b6930-0458-11f2-ac66-15978beed2c2
 md"""
 # Why are software projects late?
@@ -50,15 +60,6 @@ Type of project: $(@bind project_type PlutoUI.Select([:applications => "Applicat
 Lines of code: $(@bind lines_of_code PlutoUI.Slider([2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 500_000]; default = 10_000, show_value = true))
 """
 
-# ╔═╡ 952f60d0-0458-11f2-b3e4-b9ef48cba637
-let
-	project = L.make_project(:A, project_type, lines_of_code, 5)
-	plan = L.activity_plan(project; min_utilization = 0)
-	days = sum(a.ideal_days for a in plan)
-	work = sum(a.needed * a.ideal_days for a in plan) / 20
-	plan_chart(plan, "$(round(Int, work)) person-months of work, in $(round(Int, days)) working days")
-end
-
 # ╔═╡ 952f60d0-0458-11f2-9660-3199be195c97
 md"""
 **Question:** double the lines of code, from 10,000 to 20,000. Does the time double too?
@@ -71,7 +72,7 @@ No. The work a little more than doubles, but the time grows by only about a thir
 Look at the numbers of people, though. Many of them aren't whole numbers, and nobody can assign 2.6 people. That is the next lesson.
 """)
 
-# ╔═╡ 952f60d0-0458-11f2-b53e-0bd3569e4b30
+# ╔═╡ 545e4302-045d-11f2-b6ce-f961d7557052
 md"""
 ## 2. Late with unlimited staff
 
@@ -79,19 +80,13 @@ Suppose there are always enough people. Can a project still be late? In this mod
 
 A project may only ask for whole people, and the organization doesn't like them to be idle. **Utilization** is the share of their time that people are busy. If one more person would bring it below the minimum, the project must do with fewer people, and takes longer.
 
-This is the project from lesson 1. Grey is the time planned for each activity, and blue is the time it takes.
+This is the project from lesson 1, so set that back to an application of 10,000 lines. Grey is the time planned for each activity, and blue is the time it takes.
 """
 
 # ╔═╡ 952f60d0-0458-11f2-add7-a79b27d36488
 md"""
 Minimum utilization: $(@bind min_utilization PlutoUI.Slider(0:0.05:1; default = 0.95, show_value = true))
 """
-
-# ╔═╡ 952f60d0-0458-11f2-a3b8-5398fe9044e1
-let
-	project = L.make_project(:A, project_type, lines_of_code, 5)
-	delay_chart(L.activity_plan(project; min_utilization))
-end
 
 # ╔═╡ 952f60d0-0458-11f2-81e7-77942842772d
 md"""
@@ -105,11 +100,11 @@ Three people would be busy for only 86% of their time. That is below the minimum
 Move the minimum down to 0.85 and the design is on time, with three people. At 0.7 or lower every activity is on time. The cost is people who are partly idle, which is the choice that a manager has to make.
 """)
 
-# ╔═╡ 952f60d0-0458-11f2-9471-31098176d8c7
+# ╔═╡ 545e4302-045d-11f2-a4a6-1754ba6ce1c7
 md"""
 ## 3. Competing for staff
 
-Now two projects of 10,000 lines share the same project managers, who do the first activity, planning. Developers and testers are still unlimited.
+Now two projects of 10,000 lines share the same project managers, who do the first activity, planning. Developers and testers are still unlimited. From here on, the minimum utilization is always 0.95.
 
 A project's **criticality** says how much the organization depends on it: up to 5 is routine, up to 8 is important, and above that is critical. If there aren't enough people, a project in a higher category takes them from one in a lower category, even in the middle of the work.
 """
@@ -125,16 +120,6 @@ Criticality of the second project: $(@bind criticality_2 PlutoUI.Slider(1:10; de
 The second project starts on day: $(@bind second_start PlutoUI.Slider(0:40; default = 5, show_value = true))
 """
 
-# ╔═╡ 952f60d0-0458-11f2-85e0-5f51c9171eb2
-let
-	staffing = L.make_staffing(project_management = managers)
-	timeline = L.staff_timeline(staffing; min_utilization = 0.95) do develop
-		develop(L.make_project(:First, :applications, 10_000, criticality_1))
-		develop(L.make_project(:Second, :applications, 10_000, criticality_2); at = second_start)
-	end
-	timeline_chart(timeline)
-end
-
 # ╔═╡ 952f60d0-0458-11f2-9e6b-adc63285d366
 md"""
 **Question:** when does the first project lose its manager, and what does the second project gain from that? Try to help the first project without hurting the second.
@@ -147,13 +132,15 @@ It loses its manager on day 5, when the critical project starts, and waits for 3
 A second manager helps the first project without hurting the second. Nobody waits, and both are late only because of lesson 2.
 """)
 
-# ╔═╡ ca627fc0-0459-11f2-87fb-41b1b64f799a
+# ╔═╡ 545e4302-045d-11f2-87f4-67f7a198e644
 md"""
 ## 4. A whole organization
 
 Now random projects arrive, about one every ten days, and every area has a limited number of people. Most projects are small, but a few are enormous.
 
 The charts show how many people of each area are working. The dashed line is all of them: when an area reaches it, nobody is free, and projects wait. (If the line is missing, the area never comes near it.) Each **run** is another random list of projects.
+
+A project's **delay** is the time that its activities take beyond their plan, including the time they wait for people.
 """
 
 # ╔═╡ 978bd1f0-0459-11f2-9456-d3aac4865ed6
@@ -169,24 +156,16 @@ Developers: $(@bind org_development PlutoUI.Slider(100:100:2_000; default = 500,
 Testers: $(@bind org_testing PlutoUI.Slider(50:50:1_000; default = 250, show_value = true))
 """
 
-# ╔═╡ 978bd1f0-0459-11f2-bc39-0be19b8c5074
-let
-	limits = (org_management, org_development, org_testing)
-	staffing = L.make_staffing(project_management = org_management,
-	                           development = org_development, testing = org_testing)
-	organization_chart(L.run_data(projects, run_number, staffing, 0.95), limits)
-end
-
 # ╔═╡ 978bd1f0-0459-11f2-8677-bfd0f031b2b4
 md"""
 **Question:** which area is the bottleneck in run 3, the one that holds up the projects most? Double its people. Which area would you help next?
 """
 
-# ╔═╡ 978bd1f0-0459-11f2-8cb5-bb0d890ce7fc
+# ╔═╡ 545e4302-045d-11f2-80d2-07f31de4dded
 PlutoUI.details("Show the answer", md"""
 It is development. With 1,000 developers instead of 500, the mean delay falls from 1,729 days to 359. Doubling the managers or the testers instead leaves it above 1,400.
 
-The next step is a surprise. Now the testers are the ones who are most often all busy, but doubling them only brings the delay down to 343 days. Doubling the managers brings it to 180. The busiest area isn't always the one to help. Here planning comes first, and holds up everything after it.
+The next step is a surprise. Now the testers are the ones who are most often all busy, but doubling them only brings the delay down to 343 days. Doubling the managers brings it to 180. What counts isn't how busy people are, but how long projects wait for them: about 325 of the 359 days of delay were in planning.
 """)
 
 # ╔═╡ 978bd1f0-0459-11f2-ba4c-9bdd82213b6e
@@ -202,12 +181,6 @@ Here every run has 20 projects, 200 managers, 1,000 developers and 500 testers. 
 md"""
 Runs: $(@bind runs PlutoUI.Slider(1:100; default = 1, show_value = true))
 """
-
-# ╔═╡ 978bd1f0-0459-11f2-a5ef-bd420aafef62
-let
-	staffing = L.make_staffing(project_management = 200, development = 1_000, testing = 500)
-	chance_chart(L.many_runs(20, runs, staffing).mean_delays)
-end
 
 # ╔═╡ 978bd1f0-0459-11f2-9793-873ba4a806b1
 md"""
@@ -237,32 +210,21 @@ Developers: $(@bind my_development PlutoUI.Slider(100:100:2_000; default = 500, 
 Testers: $(@bind my_testing PlutoUI.Slider(50:50:1_000; default = 250, show_value = true))
 """
 
-# ╔═╡ 978bd1f0-0459-11f2-90eb-9db95f91cee8
-exercise_message(my_result)
-
-# ╔═╡ 978bd1f0-0459-11f2-a3fc-632ee3b2f1c6
+# ╔═╡ 545e4302-045d-11f2-9b2a-6b0ba3a5d509
 PlutoUI.details("Show a good answer", md"""
-180 managers, 900 developers and 250 testers do it, with 1,330 people and a mean delay of 192 days. That is the best that a simple search found, so you may well find a better one.
+180 managers, 900 developers and 250 testers do it, with 1,330 people and a mean delay of 192 days. No other position of these sliders does it with that few.
 
 Most of the delay comes from two of the ten runs, as lesson 5 would lead you to expect. Is it worth hiring for them? That question has no answer in the model.
 """)
 
-# ╔═╡ 952f60d0-0458-11f2-9bcc-5760ddfb9715
+# ╔═╡ 545e4302-045d-11f2-8912-15d4df350b0e
 md"""
 ## Behind the scenes
 
 The rest of the notebook loads the model and draws the charts. The numbers come from `lessons.jl`, and the model itself is in the `src` folder of the project.
-"""
 
-# ╔═╡ 952f60d0-0458-11f2-b2b6-4782c5a29eb2
-begin
-	import Pkg
-	Pkg.activate(@__DIR__; io = devnull)
-	using CairoMakie
-	# Not `using`, as Makie has a Slider too
-	import PlutoUI
-	L = include(joinpath(@__DIR__, "lessons.jl"))
-end;
+The numbers in the answers were made with Julia 1.13. A later version may draw other random projects, and then the charts of lessons 4 to 6 won't match them exactly.
+"""
 
 # ╔═╡ ca627fc0-0459-11f2-ba91-6f92f672f613
 begin
@@ -290,6 +252,15 @@ function plan_chart(plan, title)
 	figure
 end
 
+# ╔═╡ 952f60d0-0458-11f2-b3e4-b9ef48cba637
+let
+	project = L.make_project(:A, project_type, lines_of_code, 5)
+	plan = L.activity_plan(project; min_utilization = 0)
+	days = sum(a.ideal_days for a in plan)
+	work = sum(a.needed * a.ideal_days for a in plan) / 20
+	plan_chart(plan, "$(round(Int, work)) person-months of work, in $(round(Int, days)) working days")
+end
+
 # ╔═╡ 09942190-0459-11f2-862e-492e6506af0b
 "Draw the planned and the actual time of each activity."
 function delay_chart(plan)
@@ -308,6 +279,12 @@ function delay_chart(plan)
 	end
 	xlims!(ax, 0, 1.5 * longest)
 	figure
+end
+
+# ╔═╡ 952f60d0-0458-11f2-a3b8-5398fe9044e1
+let
+	project = L.make_project(:A, project_type, lines_of_code, 5)
+	delay_chart(L.activity_plan(project; min_utilization))
 end
 
 # ╔═╡ 952f60d0-0458-11f2-98d6-956da75c9432
@@ -338,6 +315,16 @@ function timeline_chart((; segments, result))
 	figure
 end
 
+# ╔═╡ 952f60d0-0458-11f2-85e0-5f51c9171eb2
+let
+	staffing = L.make_staffing(project_management = managers)
+	timeline = L.staff_timeline(staffing; min_utilization = 0.95) do develop
+		develop(L.make_project(:First, :applications, 10_000, criticality_1))
+		develop(L.make_project(:Second, :applications, 10_000, criticality_2); at = second_start)
+	end
+	timeline_chart(timeline)
+end
+
 # ╔═╡ ca627fc0-0459-11f2-afa3-ed8d63c3adbf
 "Draw the staff at work in each area over time, and the delays of the projects."
 function organization_chart(data, limits)
@@ -362,6 +349,14 @@ function organization_chart(data, limits)
 	figure
 end
 
+# ╔═╡ 978bd1f0-0459-11f2-bc39-0be19b8c5074
+let
+	limits = (org_management, org_development, org_testing)
+	staffing = L.make_staffing(project_management = org_management,
+	                           development = org_development, testing = org_testing)
+	organization_chart(L.run_data(projects, run_number, staffing, 0.95), limits)
+end
+
 # ╔═╡ ca627fc0-0459-11f2-b41b-134dfc884cdd
 "Draw the mean delay in each run, and the average of the runs so far."
 function chance_chart(delays)
@@ -375,6 +370,12 @@ function chance_chart(delays)
 	scatterlines!(right, averages; color = BLUE, markersize = 6)
 	limits!(right, 0, max(10, length(delays)) + 1, 0, 1.1 * maximum(averages))
 	figure
+end
+
+# ╔═╡ 978bd1f0-0459-11f2-a5ef-bd420aafef62
+let
+	staffing = L.make_staffing(project_management = 200, development = 1_000, testing = 500)
+	chance_chart(L.many_runs(20, runs, staffing).mean_delays)
 end
 
 # ╔═╡ 978bd1f0-0459-11f2-8928-979486f76a0b
@@ -395,6 +396,9 @@ function exercise_message((; people, mean_delay, met))
 	                     "and the target is 200.")
 end
 
+# ╔═╡ 978bd1f0-0459-11f2-90eb-9db95f91cee8
+exercise_message(my_result)
+
 # ╔═╡ Cell order:
 # ╟─952b6930-0458-11f2-ac66-15978beed2c2
 # ╟─952f60d0-0458-11f2-96e8-53cf8e2794be
@@ -403,21 +407,21 @@ end
 # ╟─952f60d0-0458-11f2-b3e4-b9ef48cba637
 # ╟─952f60d0-0458-11f2-9660-3199be195c97
 # ╟─952f60d0-0458-11f2-83d6-efddad54214e
-# ╟─952f60d0-0458-11f2-b53e-0bd3569e4b30
+# ╟─545e4302-045d-11f2-b6ce-f961d7557052
 # ╟─952f60d0-0458-11f2-add7-a79b27d36488
 # ╟─952f60d0-0458-11f2-a3b8-5398fe9044e1
 # ╟─952f60d0-0458-11f2-81e7-77942842772d
 # ╟─952f60d0-0458-11f2-ad37-25da883fd72f
-# ╟─952f60d0-0458-11f2-9471-31098176d8c7
+# ╟─545e4302-045d-11f2-a4a6-1754ba6ce1c7
 # ╟─952f60d0-0458-11f2-a3c5-394b5c2d5493
 # ╟─952f60d0-0458-11f2-85e0-5f51c9171eb2
 # ╟─952f60d0-0458-11f2-9e6b-adc63285d366
 # ╟─d701a8b0-0458-11f2-ba40-613af773da3f
-# ╟─ca627fc0-0459-11f2-87fb-41b1b64f799a
+# ╟─545e4302-045d-11f2-87f4-67f7a198e644
 # ╟─978bd1f0-0459-11f2-9456-d3aac4865ed6
 # ╟─978bd1f0-0459-11f2-bc39-0be19b8c5074
 # ╟─978bd1f0-0459-11f2-8677-bfd0f031b2b4
-# ╟─978bd1f0-0459-11f2-8cb5-bb0d890ce7fc
+# ╟─545e4302-045d-11f2-80d2-07f31de4dded
 # ╟─978bd1f0-0459-11f2-ba4c-9bdd82213b6e
 # ╟─978bd1f0-0459-11f2-8726-adea94dc7c52
 # ╟─978bd1f0-0459-11f2-a5ef-bd420aafef62
@@ -426,8 +430,8 @@ end
 # ╟─978bd1f0-0459-11f2-89c4-6b098f935179
 # ╟─978bd1f0-0459-11f2-a41e-cb419e77f988
 # ╟─978bd1f0-0459-11f2-90eb-9db95f91cee8
-# ╟─978bd1f0-0459-11f2-a3fc-632ee3b2f1c6
-# ╟─952f60d0-0458-11f2-9bcc-5760ddfb9715
+# ╟─545e4302-045d-11f2-9b2a-6b0ba3a5d509
+# ╟─545e4302-045d-11f2-8912-15d4df350b0e
 # ╠═952f60d0-0458-11f2-b2b6-4782c5a29eb2
 # ╠═ca627fc0-0459-11f2-ba91-6f92f672f613
 # ╠═09942190-0459-11f2-92aa-95e0d5b1a1dc

@@ -1,5 +1,6 @@
 # Manifest.toml is kept, so that a run can be repeated with the same package versions. The
-# window's and the notebook's aren't, as the results don't depend on their packages.
+# window's and the notebook's aren't, as they depend on the version of Julia. The notebook's
+# tests check the numbers in its answers.
 /gui/Manifest.toml
 /notebook/Manifest.toml
 /notebook/teaching.html

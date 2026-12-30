@@ -3,8 +3,12 @@
 #
 #     julia --project=notebook notebook/test/runtests.jl
 
+using EventLoom: @schedule
 using Pluto
+using SoftwareDevelopmentModel: project_generator
 using Test
+
+L = include("../lessons.jl")
 
 session = Pluto.ServerSession()
 # A test never changes the notebook
@@ -44,6 +48,49 @@ red_cells() = [first(cell.code, 80) => cell.output.body[:msg]
 
 @testset "the notebook opens with no red cells" begin
     @test isempty(red_cells())
+end
+
+# Pluto saves the notebook when it is opened, with the cells in the order they run
+@testset "opening the notebook doesn't change its file" begin
+    text = read(joinpath(@__DIR__, "..", "teaching.jl"), String)
+    @test sprint(Pluto.save_notebook, notebook) == replace(text, "\r\n" => "\n")
+end
+
+# If one of these fails after an update of Julia or a package, the answers need new numbers
+@testset "the numbers in the answers are the model's" begin
+    mean(values) = sum(values) / length(values)
+    staffing(managers, developers, testers) =
+        L.make_staffing(project_management = managers, development = developers,
+                        testing = testers)
+
+    # Lesson 4
+    delay(staff...) = round(Int, mean(L.run_data(50, 3, staffing(staff...), 0.95).delays))
+    @test delay(100, 500, 250) == 1729
+    @test delay(100, 1000, 250) == 359
+    @test delay(200, 500, 250) > 1400 && delay(100, 500, 500) > 1400
+    @test delay(100, 1000, 500) == 343
+    @test delay(200, 1000, 250) == 180
+    data = L.run_data(50, 3, staffing(100, 1000, 250), 0.95)
+    @test argmax(L.share_full.(data.histories, (100, 1000, 250))) == 3
+    # The part of the 359 days that is in planning
+    (; segments, result) = L.staff_timeline(staffing(100, 1000, 250);
+                                            min_utilization = 0.95) do develop
+        @schedule at 0.0 project_generator(50, 3, develop)
+    end
+    planned = sum(first(L.activity_plan(p; min_utilization = 0.95)).ideal_days
+                  for p in result.projects)
+    taken = sum(s.to - s.from for s in segments if s.activity == :planning_and_requirements)
+    @test round(Int, (taken - planned) / 50) == 325
+
+    # Lesson 5
+    delays = L.many_runs(20, 100, staffing(200, 1000, 500)).mean_delays
+    @test [round(Int, mean(delays[1:n])) for n in (4, 5, 50, 100)] == [17, 165, 44, 102]
+    @test count(<(30), delays) == 90
+
+    # Lesson 6
+    delays = L.many_runs(20, 10, staffing(180, 900, 250)).mean_delays
+    @test round(Int, mean(delays)) == 192
+    @test sum(sort(delays)[9:10]) > 0.9 * sum(delays)
 end
 
 @testset "lessons 1 to 3 work at both ends of their controls" begin
