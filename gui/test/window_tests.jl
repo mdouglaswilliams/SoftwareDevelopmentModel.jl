@@ -1,5 +1,6 @@
 # Tests of gui/window.jl, in a window that isn't shown.
 
+using Distributed: Distributed
 using SoftwareDevelopmentModel: UNLIMITED_STAFFING
 using Test
 
@@ -30,6 +31,20 @@ window = show_window(window_runner; visible = false)
     @test window.status.text[] == "Click Run to start"
     @test !isrunning(window_runner)
     @test window.controls.min_utilization.value[] == 0.95
+end
+
+"The color of the text in a box."
+text_color(box) = to_color(only(filter(p -> p isa Makie.Text, box.editor.plots)).color[])
+
+@testset "what is typed doesn't look like a placeholder" begin
+    for name in (:projects, :testing)
+        box = window.controls[name]
+        Makie.focus!(box)
+        type!(window; name => "30")
+        Makie.defocus!(box)
+        @test text_color(box) == to_color(box.textcolor[]) != to_color(box.textcolor_placeholder[])
+    end
+    type!(window; testing = "")
 end
 
 @testset "one run draws the staff of each area over time, and the delays" begin
@@ -149,6 +164,31 @@ end
     @test short_message(ErrorException("On worker 2:\ntoo bad\nmore")) == "too bad"
 end
 
+"Call `f` while drawing the results is an error."
+function with_broken_drawing(f)
+    broken = on(_ -> error("can't draw"), window.summary.text)
+    try
+        f()
+    finally
+        off(broken)
+    end
+end
+
+# An error in a button's callback would end the drawing of the window
+@testset "an error while drawing is shown, after Stop and at the end of the runs" begin
+    type!(window; projects = "50", runs = "500")
+    click!(window.controls.run)
+    results = window_runner.job.results
+    @test wait_for(() -> runs_done(results) >= 1)
+    with_broken_drawing(() -> click!(window.controls.stop))
+    @test window.status.text[] == "Error: can't draw"
+    type!(window; projects = "20", runs = "1")
+    with_broken_drawing(() -> run_all!(window))
+    @test window.status.text[] == "Error: can't draw"
+    run_all!(window)
+    @test window.status.text[] == "Done: 1 run"
+end
+
 @testset "closing the window ends its runs" begin
     other = show_window(window_runner; visible = false)
     type!(other; projects = "50", runs = "500")
@@ -158,6 +198,26 @@ end
     close(other.screen)
     @test wait_for(() -> !isrunning(window_runner); seconds = 10)
     @test !isfull(results)
+end
+
+"End a worker process while it is doing runs, and wait for the runs to end."
+function end_worker_during_runs!()
+    type!(window; projects = "50", runs = "500")
+    click!(window.controls.run)
+    results = window_runner.job.results
+    wait_for(() -> runs_done(results) >= 1) || error("no run finished")
+    kill(Distributed.worker_from_id(first(keys(window_runner.locks))).config.process)
+    wait_for(() -> !isrunning(window_runner)) || error("the runs didn't end")
+end
+
+@testset "a worker that ends is explained, and the others go on" begin
+    end_worker_during_runs!()
+    @test window.status.text[] == "Error: a worker process has ended; 1 remains"
+    type!(window; projects = "20", runs = "3")
+    run_all!(window)
+    @test window.status.text[] == "Done: 3 runs"
+    end_worker_during_runs!()
+    @test window.status.text[] == "Error: the worker processes have ended"
 end
 
 close(window_runner)

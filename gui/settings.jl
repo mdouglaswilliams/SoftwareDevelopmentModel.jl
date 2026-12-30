@@ -51,7 +51,7 @@ end
 
 "Return the whole number typed in the box `name`, which must be from `low` to `high`."
 function parse_whole(name, text, low, high)
-    number = tryparse(Int, strip(text))
+    number = tryparse(Int, strip(text); base = 10)
     !isnothing(number) && low <= number <= high ||
         throw(ArgumentError("$name must be a whole number from $low to $high"))
     number
@@ -60,7 +60,7 @@ end
 "Return the staff typed in the box of the area `name`: a number, or `Inf` for unlimited."
 function parse_staff(name, text)
     lowercase(strip(text)) in ("", "unlimited") && return Inf
-    number = tryparse(Int, strip(text))
+    number = tryparse(Int, strip(text); base = 10)
     !isnothing(number) && number >= 1 ||
         throw(ArgumentError("$name staff must be blank, unlimited, or a whole number of 1 " *
                             "or more"))

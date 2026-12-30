@@ -46,6 +46,11 @@ end
         settings(development = "0"))
 end
 
+@testset "numbers are only decimal: $text" for text in ("0x10", "0b11", "0o17")
+    @test_throws ArgumentError settings(projects = text)
+    @test_throws ArgumentError settings(testing = text)
+end
+
 # The results of the settings, with their runs added in the given order.
 function results_of(settings, order = 1:settings.runs)
     results = Results(settings)

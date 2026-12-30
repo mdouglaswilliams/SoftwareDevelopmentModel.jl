@@ -53,6 +53,9 @@ on_worker(runner::Runner, id, arguments...) =
 
 isrunning(runner::Runner) = !isnothing(runner.job)
 
+"Return how many of the worker processes haven't ended."
+workers_left(runner::Runner) = count(in(procs()), keys(runner.locks))
+
 """
     start!(runner, settings; on_run, on_done)
 

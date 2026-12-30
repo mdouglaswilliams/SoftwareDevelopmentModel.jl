@@ -2,6 +2,8 @@
 
 using GLMakie
 
+using Distributed: ProcessExitedException
+
 include("runner.jl")
 
 const COLOR = :steelblue
@@ -52,13 +54,20 @@ function show_window(runner::Runner; visible = true)
         end
         function on_done(results, error)
             isopen(screen) || return
-            isnothing(error) || println(stderr, sprint(showerror, error))
             done = runs_done(results)
-            if done > 0
-                shown = results
-                draw!(axes, summary, results, previous)
+            # Stop calls this in the task that draws the window, which an error would end
+            try
+                if done > 0
+                    draw!(axes, summary, results, previous)
+                    shown = results
+                end
+            catch e
+                error = something(error, e)
             end
-            status.text[] = !isnothing(error) ? "Error: $(short_message(error))" :
+            isnothing(error) || println(stderr, sprint(showerror, error))
+            status.text[] = error isa ProcessExitedException ?
+                "Error: $(workers_message(workers_left(runner)))" :
+                !isnothing(error) ? "Error: $(short_message(error))" :
                 isfull(results) ? "Done: $done $(done == 1 ? "run" : "runs")" :
                 "Stopped after $done of $(settings.runs) runs"
         end
@@ -81,7 +90,10 @@ function add_controls!(place)
     options, staff = GridLayout(grid[1, 1]; halign = :left), GridLayout(grid[2, 1]; halign = :left)
     function box!(row, i, label; options...)
         Label(row[1, 2i - 1], label)
-        Textbox(row[1, 2i]; width = 90, options...)
+        box = Textbox(row[1, 2i]; width = 90, options...)
+        # Text that isn't stored looks like a placeholder, until Enter is pressed
+        on(text -> box.stored_string[] = text, box.displayed_string)
+        box
     end
     projects = box!(options, 1, "Projects"; stored_string = "100")
     runs = box!(options, 2, "Runs"; stored_string = "1")
@@ -98,17 +110,17 @@ end
 
 """
 Return the `Settings` in the controls, or throw an `ArgumentError`. A box counts as it is
-typed, even if Enter wasn't pressed, and is then shown as accepted.
+typed, even if Enter wasn't pressed.
 """
 function read_settings(controls)
     boxes = (:projects, :runs, :first_run, GUI_AREAS...)
     typed = (; (name => something(controls[name].displayed_string[], "") for name in boxes)...)
-    settings = parse_settings(; typed..., min_utilization = controls.min_utilization.value[])
-    for name in boxes
-        isempty(strip(typed[name])) || (controls[name].stored_string[] = typed[name])
-    end
-    settings
+    parse_settings(; typed..., min_utilization = controls.min_utilization.value[])
 end
+
+"Return what to say when a worker process has ended, and `left` of them haven't."
+workers_message(left) = left == 0 ? "the worker processes have ended" :
+    "a worker process has ended; $left $(left == 1 ? "remains" : "remain")"
 
 "Return the first line of what an error in a run says, without the processes it came through."
 function short_message(error)
