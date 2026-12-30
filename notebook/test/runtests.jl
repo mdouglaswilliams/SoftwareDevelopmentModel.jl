@@ -1,7 +1,10 @@
-# Tests of the teaching notebook. They run all of it, without a browser. From the project's
+# Tests of the teaching notebook and its web page. They run all of it. From the project's
 # folder:
 #
 #     julia --project=notebook notebook/test/runtests.jl
+#
+# Those of the web page need Node.js and Chrome. Its copy of the model has its own tests, in
+# web_tests.jl.
 
 using Base64: base64decode
 using EventLoom: @schedule
@@ -10,6 +13,8 @@ using SoftwareDevelopmentModel: project_generator
 using Test
 
 L = include("../lessons.jl")
+include("../web_data.jl")
+include("ask.jl")
 
 session = Pluto.ServerSession()
 # A test never changes the notebook
@@ -154,6 +159,49 @@ exercise_output() = only(cell for cell in notebook.cells
     @test occursin("Not yet", exercise_output())
 end
 
+"The titles of the charts that a live cell of the notebook draws now."
+chart_titles(cell) = in_notebook(quote
+    [block.title[] for block in $(Meta.parse(cell.code)).content if block isa Axis]
+end)
+
+plain_text(html) = strip(replace(html, r"<[^>]*>" => ""))
+
+# The titles have the numbers of the charts
+@testset "the web page's charts have the titles of the notebook's" begin
+    data = web_projects(most_projects = 100, last_run = 20, most_runs = 100)
+    cells = live_cells(notebook)
+    lesson_1 = [(project_type = :applications, lines_of_code = 10_000),
+                (project_type = :utility, lines_of_code = 2_000),
+                (project_type = :systems, lines_of_code = 500_000)]
+    positions = [
+        1 => lesson_1,
+        2 => [(; controls..., min_utilization) for controls in lesson_1
+              for min_utilization in (0.0, 0.85, 0.95, 1.0)],
+        3 => [(managers = 1, criticality_1 = 1, criticality_2 = 9, second_start = 5),
+              (managers = 1, criticality_1 = 5, criticality_2 = 5, second_start = 0),
+              (managers = 1, criticality_1 = 8, criticality_2 = 6, second_start = 30),
+              (managers = 3, criticality_1 = 10, criticality_2 = 1, second_start = 40)],
+        4 => [(projects = 50, run_number = 3, org_management = 100, org_development = 500,
+               org_testing = 250),
+              (projects = 10, run_number = 0, org_management = 20, org_development = 100,
+               org_testing = 50),
+              (projects = 100, run_number = 20, org_management = 400,
+               org_development = 2_000, org_testing = 1_000)],
+        5 => [(runs = n,) for n in (1, 5, 100)],
+        6 => [(my_management = 180, my_development = 900, my_testing = 250),
+              (my_management = 20, my_development = 100, my_testing = 50)]]
+    requests = [(; lesson, values) for (lesson, list) in positions for values in list]
+    for ((; lesson, values), drawn) in zip(requests, ask("draw.js", requests; data))
+        set!(; values...)
+        if lesson == 6
+            @test plain_text(drawn) == plain_text(cells[6].output.body)
+        else
+            titles = [m[1] for m in eachmatch(r"<text class=\"title\"[^>]*>([^<]*)<", drawn)]
+            @test titles == chart_titles(cells[lesson])
+        end
+    end
+end
+
 "Run export.jl, and return whether it succeeded and what it printed."
 function export_page(arguments...)
     output = IOBuffer()
@@ -176,7 +224,19 @@ end
         @test filesize(page) > 100_000
         html = read(page, String)
         @test occursin("<title>Why are software projects late?", html)
-        @test occursin("The sliders don't work on this page", html)
+        # The visitor only reads that the sliders don't work if they don't
+        @test occursin(r"<noscript>.*The sliders don't work"s, html)
+        @test count("The sliders don't work", html) == 1
+        data = match(r"<script id=\"web-data\"[^>]*>(.*?)</script>"s, html)[1]
+        @test JSON.parse(data)["cells"] == [string(c.cell_id) for c in live_cells(notebook)]
+        @test !occursin("Users", data) && !occursin("home", data)
+        # Moves the sliders in a browser
+        browser = joinpath(@__DIR__, "web", "browser.js")
+        report = IOBuffer()
+        works = success(pipeline(ignorestatus(`$NODE $browser $page`); stdout = report,
+                                 stderr = report))
+        works || print(String(take!(report)))
+        @test works
         # The page can be shared, so it doesn't say where on the computer the notebook is
         state = match(r"pluto_statefile = \"data:;base64,([^\"]+)\"", html)[1]
         state = String(base64decode(state))

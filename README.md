@@ -117,13 +117,19 @@ It opens in the browser. The charts take a minute or two to appear the first tim
 slider changes nothing in the notebook's file, but Pluto saves any change to its text or code.
 
 People without Julia can
-[read it as a web page](https://mdouglaswilliams.github.io/SoftwareDevelopmentModel.jl/), on
-which the sliders don't work. GitHub publishes it again after each change to `main` that passes
-the tests. This writes the page to `notebook/teaching.html`:
+[use it as a web page](https://mdouglaswilliams.github.io/SoftwareDevelopmentModel.jl/). GitHub
+publishes it again after each change to `main` that passes the tests. This writes the page to
+`notebook/teaching.html`:
 
 ```
 julia --project=notebook notebook/export.jl
 ```
+
+The sliders on the page work with a copy of the model in JavaScript, in
+[notebook/web](notebook/web), and with the random projects of Julia's runs, so a run is the same
+on the page as in the notebook. A change to the model in `src` needs the same change in
+[notebook/web/model.js](notebook/web/model.js), and a change to a chart in the notebook needs one
+in [notebook/web/charts.js](notebook/web/charts.js). The tests compare them.
 
 ## The model
 
@@ -248,10 +254,13 @@ The tests of the window need a display, so they are separate:
 julia --project=gui gui/test/runtests.jl
 ```
 
-Those of the notebook need its packages, but no display:
+Those of the notebook need its packages, but no display. The first command tests the notebook and
+its web page, and needs Node.js 22 or later and Chrome. The second compares the page's copy of the
+model with the model itself, and needs Node.js:
 
 ```
 julia --project=notebook notebook/test/runtests.jl
+julia --project=notebook notebook/test/web_tests.jl
 ```
 
 ## Use of AI

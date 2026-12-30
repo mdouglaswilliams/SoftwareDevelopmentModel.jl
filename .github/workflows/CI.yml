@@ -65,7 +65,7 @@ jobs:
           # A failed upload doesn't fail the tests
           fail_ci_if_error: false
 
-  # Runs all of the teaching notebook, without a browser
+  # Runs all of the teaching notebook, and tests its web page with the runner's Node.js and Chrome
   notebook:
     name: Notebook
     permissions:
@@ -83,6 +83,8 @@ jobs:
         run: julia --project=notebook -e 'using Pkg; Pkg.instantiate()'
       - name: Run the notebook's tests
         run: julia --project=notebook notebook/test/runtests.jl
+      - name: Compare the web page's copy of the model with the model
+        run: julia --project=notebook notebook/test/web_tests.jl
       - name: Export the notebook as a web page
         run: |
           mkdir _site

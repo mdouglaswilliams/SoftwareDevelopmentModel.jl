@@ -3,21 +3,12 @@
 #
 #     julia --project=notebook notebook/test/web_tests.jl
 
-using JSON
 using Random: Xoshiro
 using Test
 
-isdefined(@__MODULE__, :L) || (L = include("../lessons.jl"))
+L = include("../lessons.jl")
 include("../web_data.jl")
-
-const NODE = something(Sys.which("node"), "node")
-
-"Ask the page's JavaScript, with the script `script`, for the answers to the requests."
-function ask(script, requests; data = nothing)
-    input = JSON.json((; data, requests))
-    JSON.parse(read(pipeline(`$NODE $(joinpath(@__DIR__, "web", script))`;
-                             stdin = IOBuffer(input)), String))
-end
+include("ask.jl")
 
 close(a, b) = length(a) == length(b) && all(isapprox.(a, b; atol = 1e-6, rtol = 1e-9))
 staff_list(staff) = [isfinite(n) ? n : nothing for n in staff]
