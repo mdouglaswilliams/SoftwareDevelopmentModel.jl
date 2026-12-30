@@ -5,6 +5,11 @@ and Retiform for the staffing rules.
 """
 module SoftwareDevelopmentModel
 
+using Distributions: Categorical, Exponential
+using EventLoom: @process, hold
+using Random: AbstractRNG, Xoshiro
+
 include("project.jl")
+include("generator.jl")
 
 end # module SoftwareDevelopmentModel
