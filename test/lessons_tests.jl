@@ -5,7 +5,7 @@ using SoftwareDevelopmentModel: ACTIVITIES, run_model
 
 # In a module of its own, as it includes the same files of the window as gui_tests.jl
 include("../notebook/lessons.jl")
-using .Lessons: activity_plan, make_project, make_staffing, staff_timeline
+using .Lessons: activity_plan, make_project, make_staffing, many_runs, staff_timeline, total_staff
 
 lesson_project = make_project(:A, :applications, 10_000, 5.0)
 
@@ -45,4 +45,22 @@ end
                    init = 0.0)
         @test days ≈ area.assigned.stats.mean * area.assigned.stats.n atol = 1e-6
     end
+end
+
+@testset "many runs have run_model's numbers" begin
+    staffing = make_staffing(development = 100)
+    runs = many_runs(10, 3, staffing)
+    model = redirect_stdout(() -> run_model(10; runs = 3, staffing), devnull)
+    @test runs.mean_delays ≈ history_data(model.mean_delays).values
+    @test runs.most_staff.development == history_data(last(model.maximums[2])).values
+end
+
+@testset "the exercise can be done, and isn't done by the staff it starts with" begin
+    delay(staffing) = (d = many_runs(20, 10, staffing).mean_delays; sum(d) / length(d))
+    @test delay(make_staffing(project_management = 200, development = 1000, testing = 500)) < 200
+    @test delay(make_staffing(project_management = 100, development = 500, testing = 250)) > 200
+end
+
+@testset "the total staff leaves out unlimited areas" begin
+    @test total_staff(make_staffing(project_management = 10, testing = 5)) == 15
 end

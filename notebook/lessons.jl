@@ -7,6 +7,10 @@ module Lessons
 using SoftwareDevelopmentModel: ACTIVITIES, DAYS_PER_MONTH, PROJECT_SIZES, PROJECT_TYPES,
     Project, activity_staffing, development_time, next_activity, programmer_months, simulate
 
+# How the window gathers the results of a run: run_data, GUI_AREAS and AREA_TITLES
+include("../gui/settings.jl")
+include("../gui/results.jl")
+
 """
     make_project(name, type, lines_of_code, criticality)
 
@@ -89,5 +93,22 @@ function read_trace(lines)
     end
     segments
 end
+
+"""
+    many_runs(projects, runs, staffing; min_utilization = 0.95)
+
+Run the model `runs` times, each with `projects` random projects. Return
+`(; mean_delays, most_staff)`: the mean project delay in each run, and, for each area by name,
+the most staff assigned in each run.
+"""
+function many_runs(projects::Int, runs::Int, staffing; min_utilization::Real = MIN_UTILIZATION)
+    data = [run_data(projects, run, staffing, min_utilization) for run in 0:(runs - 1)]
+    (; mean_delays = [sum(d.delays) / length(d.delays) for d in data],
+       most_staff = NamedTuple(area => [d.most_staff[i] for d in data]
+                               for (i, area) in enumerate(GUI_AREAS)))
+end
+
+"Return the number of people in the areas whose staff is limited."
+total_staff(staffing) = Int(sum(staff for (_, staff) in staffing if isfinite(staff); init = 0))
 
 end # module Lessons
