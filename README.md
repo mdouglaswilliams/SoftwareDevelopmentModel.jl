@@ -1,6 +1,7 @@
 # Software Development Model
 
 [![CI](https://github.com/mdouglaswilliams/SoftwareDevelopmentModel.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/mdouglaswilliams/SoftwareDevelopmentModel.jl/actions/workflows/CI.yml)
+[![Coverage](https://codecov.io/gh/mdouglaswilliams/SoftwareDevelopmentModel.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/mdouglaswilliams/SoftwareDevelopmentModel.jl)
 
 A simulation of a software development organization, in Julia. Projects of random type,
 size and criticality arrive, and each one goes through planning, design, coding and testing.

@@ -1,4 +1,4 @@
-# Run the tests on every push to main and every pull request.
+# Run the tests, and upload their coverage, on every push to main and every pull request.
 name: CI
 
 on:
@@ -18,10 +18,15 @@ permissions:
 jobs:
   test:
     name: Test, Julia ${{ matrix.version }}, ${{ matrix.os }}
-    # julia-actions/cache deletes the job's older caches, which needs actions: write
+    # julia-actions/cache deletes the job's older caches, which needs actions: write, and
+    # id-token: write lets Codecov check where the upload comes from
     permissions:
       actions: write
       contents: read
+      id-token: write
+    env:
+      # Coverage is the same everywhere, so one job measures and uploads it
+      COVERAGE: ${{ matrix.version == '1' && matrix.os == 'ubuntu-latest' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -45,3 +50,17 @@ jobs:
         run: rm Manifest.toml
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
+        with:
+          coverage: ${{ env.COVERAGE }}
+      - uses: julia-actions/julia-processcoverage@v1
+        if: env.COVERAGE == 'true'
+      - uses: codecov/codecov-action@v7
+        if: env.COVERAGE == 'true'
+        with:
+          files: lcov.info
+          # Upload only lcov.info, not other files the uploader would find in the workspace
+          disable_search: true
+          # Pull requests from forks can't use OIDC, and upload without it
+          use_oidc: ${{ !github.event.pull_request.head.repo.fork }}
+          # A failed upload doesn't fail the tests
+          fail_ci_if_error: false
