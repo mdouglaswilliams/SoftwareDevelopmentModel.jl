@@ -5,4 +5,5 @@ using Test
     @testset "Project and formulas" include("project_tests.jl")
     @testset "Generator" include("generator_tests.jl")
     @testset "Development activities" include("development_tests.jl")
+    @testset "Staffing rules" include("management_tests.jl")
 end

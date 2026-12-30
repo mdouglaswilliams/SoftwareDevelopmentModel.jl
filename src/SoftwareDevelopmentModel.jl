@@ -8,9 +8,12 @@ module SoftwareDevelopmentModel
 using Distributions: Categorical, Exponential
 using EventLoom: @process, hold
 using Random: AbstractRNG, Xoshiro
+using Retiform: Inference, Ruleset, @inference, @posit, @replace, @rule, activate, retract,
+    start_inference
 
 include("project.jl")
 include("development.jl")
+include("management.jl")
 include("generator.jl")
 
 end # module SoftwareDevelopmentModel
