@@ -1,0 +1,5 @@
+# Manifest.toml is kept, so that a run can be repeated with the same package versions
+*.jl.cov
+*.jl.*.cov
+*.jl.mem
+lcov.info

@@ -1,0 +1,158 @@
+# Software Development Model
+
+A simulation of a software development organization, in Julia. Projects of random type,
+size and criticality arrive, and each one goes through planning, design, coding and testing.
+The organization is a matrix: each activity is staffed by a functional area, such as
+development or testing, and each area decides with a set of rules which projects get its
+people.
+
+With unlimited staff, the model answers the question: how many people would each area need
+for no project ever to wait for staff? With limited staff, it shows how projects compete for
+them.
+
+It is a port of a model written in Racket in 2011. It uses
+[EventLoom.jl](https://github.com/mdouglaswilliams/EventLoom.jl) for the simulation and
+[Retiform.jl](https://github.com/mdouglaswilliams/Retiform.jl) for the staffing rules.
+
+## Running it
+
+It was developed and tested with Julia 1.13. Earlier versions, from 1.10, may work, but
+haven't been tried. From this folder, install the packages it uses, and then run
+the model:
+
+```
+julia --project -e 'using Pkg; Pkg.instantiate()'
+julia --project run.jl
+```
+
+This runs the model once with 100 projects, and prints the statistics of each functional
+area. It then runs it 500 times, and prints the statistics of the most staff each area
+needed in a run. To choose the numbers of projects and runs, add them:
+`julia --project run.jl 50 200`.
+
+Or use it from the Julia prompt, started with `julia --project`:
+
+```julia
+using SoftwareDevelopmentModel
+
+run_model(100)               # one run of 100 projects
+run_model(100; runs = 500)   # many runs
+run_model(10; trace = true)  # print what happens to each project
+
+# Limited staff. Give every functional area.
+run_model(100; staffing = [:project_management => 50, :development => 200,
+                           :testing => 100, :maintenance => 10])
+```
+
+The run number seeds the random numbers, so the results are the same every time with the
+same versions of Julia and the packages.
+
+`run_model` returns the most staff each area needed in each run. If
+[Plots.jl](https://github.com/JuliaPlots/Plots.jl) is installed in your main Julia
+environment, you can plot a histogram of them:
+
+```julia
+using EventLoom, Plots
+
+maximums = run_model(100; runs = 500)
+area, staff = maximums[2]
+plot_history(staff; title = "Most $area staff needed")
+```
+
+## The model
+
+### Projects
+
+| | |
+|---|---|
+| Arrivals | Exponential times between projects, with a mean of 10 days |
+| Type | Applications 50%, utility 35%, systems 15% |
+| Size | From 1,001 to 10,000,000 lines of code, with a mix that depends on the type |
+| Criticality | Uniform from 0 to 10: routine up to 5, important up to 8, and critical above that |
+
+The effort and development time of a project come from its lines of code, with the formulas
+of Boehm's COCOMO model for each type.
+
+### Activities
+
+Each activity takes a share of the project's effort and development time:
+
+| Activity | Functional area | Effort | Time |
+|---|---|---|---|
+| Planning and requirements | Project management | 6% | 13% |
+| Architectural design | Development | 16% | 19% |
+| Detailed design | Development | 23% | 20% |
+| Coding and unit test | Development | 36% | 31% |
+| System test | Testing | 25% | 30% |
+
+Planning and requirements is on top of the COCOMO estimates, so the shares add up to more
+than 100%. No activity uses the fourth area, maintenance.
+
+An activity asks for the people it needs to finish on time, as long as they would be at
+least 95% busy. If not, it asks for fewer, and takes longer. So **projects can be late even
+with unlimited staff**. For example, work for 2.6 people gets 2.
+
+### Staffing rules
+
+When a project asks a functional area for staff, or releases them, the area's rules run:
+
+- **Assign** free staff to the most critical project that is short of them, and the largest
+  of those.
+- **Reassign** staff, if none are free, from the least critical project that has any to a
+  more critical one that is short of them.
+- **Release** the staff that a project no longer needs.
+
+A project works with the staff it has, and its remaining time changes whenever they do.
+
+## Results
+
+The most staff each area needed at once, with 100 projects and unlimited staff, over 500
+runs:
+
+| Functional area | Mean | Lowest | Highest |
+|---|---|---|---|
+| Project management | 393 | 31 | 1,757 |
+| Development | 1,216 | 200 | 5,758 |
+| Testing | 712 | 81 | 3,899 |
+| Maintenance | 0 | 0 | 0 |
+
+The range is wide because a few systems projects are very large. Utilization is always 0
+with unlimited staff, as it is the share of the staff that is assigned.
+
+## Differences from the Racket model
+
+The projects, formulas, activities and rules are the same. These are different:
+
+- The random numbers, so the results of a run aren't the same as in Racket. The two versions
+  haven't been compared side by side.
+- The staffing rules make a list of the staffing changes, and the functional area sends them
+  to the projects after the rules have finished. In Racket, the rules call the projects
+  themselves.
+- A run in which some projects never finish, for example because an area has no staff, is an
+  error.
+
+## The code
+
+| File | Racket original | What it has |
+|---|---|---|
+| [src/project.jl](src/project.jl) | `project.rkt` | Projects, and the COCOMO formulas |
+| [src/generator.jl](src/generator.jl) | `project-generator.rkt` | Random projects, and the process that generates them |
+| [src/development.jl](src/development.jl) | `development-model.rkt` | The activities, and the process that develops a project |
+| [src/management.jl](src/management.jl) | `management-model.rkt` | The staffing rules, and the process of a functional area |
+| [src/run.jl](src/run.jl) | `main.rkt` | Running the model and printing the results |
+
+Run the tests from this folder:
+
+```
+julia --project -e 'using Pkg; Pkg.test()'
+```
+
+## Use of AI
+
+M. Douglas Williams wrote the original Racket model and directed this port.
+[Claude Code](https://claude.com/claude-code), an AI coding tool, wrote the Julia code, the
+tests and this README. The commits name it as a co-author.
+
+## License
+
+Released under the MIT License. See [LICENSE.md](LICENSE.md).

@@ -7,4 +7,5 @@ using Test
     @testset "Development activities" include("development_tests.jl")
     @testset "Staffing rules" include("management_tests.jl")
     @testset "Processes and runs" include("run_tests.jl")
+    @testset "Script" include("script_tests.jl")
 end
