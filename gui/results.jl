@@ -1,7 +1,7 @@
 # The results of the runs the window makes, and the numbers and text it shows for them.
 
 using EventLoom: history_data
-using SoftwareDevelopmentModel: simulate_projects
+using SoftwareDevelopmentModel: MIN_UTILIZATION, simulate_projects
 
 """
     run_data(projects, run, staffing, min_utilization)

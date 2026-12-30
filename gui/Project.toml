@@ -1,0 +1,13 @@
+[deps]
+Distributed = "8ba89e20-285c-5b6f-9357-94700520ee1b"
+EventLoom = "c6d6b537-03fe-48ad-a0a6-78d7d5c1ec97"
+GLMakie = "e9467ef8-e4e7-5192-8a1a-b1aee30e663a"
+SoftwareDevelopmentModel = "66d527e2-ce60-4f22-8546-8afd5bf3ff48"
+
+[sources]
+SoftwareDevelopmentModel = {path = ".."}
+
+[compat]
+EventLoom = "0.2.1"
+GLMakie = "0.13"
+julia = "1.11"

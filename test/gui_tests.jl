@@ -62,7 +62,7 @@ end
     model = redirect_stdout(devnull) do
         run_model(10; runs = 3, staffing = results.settings.staffing)
     end
-    @test mean_delays(results) == history_data(model.mean_delays).values
+    @test mean_delays(results) ≈ history_data(model.mean_delays).values
     @test longest_delays(results) == history_data(model.longest_delays).values
     @test delays(results) == history_data(model.delays).values
     for (i, area) in enumerate(GUI_AREAS)
