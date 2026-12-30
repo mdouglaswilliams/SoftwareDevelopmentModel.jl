@@ -107,6 +107,10 @@ async function main() {
             if (original > 0) errors.push(`lesson ${i + 1} still shows Pluto's result`)
         })
 
+        // In Pluto the charts take long the first time, but not here
+        if (await run('document.body.innerText.includes("minute or two")'))
+            errors.push("the page says that the charts take a minute or two")
+
         if (picture && errors.length === 0) {
             const height = await run("document.documentElement.scrollHeight")
             const { data } = await call("Page.captureScreenshot", {

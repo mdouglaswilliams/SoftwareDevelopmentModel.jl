@@ -16,6 +16,21 @@ const NOTICE = """
 the notebook</a> on your computer.</p></noscript>
 """
 
+# Only true in Pluto, where Julia has to start first
+const SLOW_START = "<p>If the charts are still missing, wait a little. " *
+                   "The first time takes a minute or two.</p>"
+
+"Leave the paragraph `html` out of the output of the one cell that has it."
+function leave_out!(notebook, html)
+    has_it(cell) = cell.output.body isa String && occursin(html, cell.output.body)
+    cells = filter(has_it, notebook.cells)
+    length(cells) == 1 || error("$(length(cells)) cells have the text to leave out: $html")
+    cell = only(cells)
+    (; output) = cell
+    fields = NamedTuple(name => getfield(output, name) for name in fieldnames(typeof(output)))
+    cell.output = Pluto.CellOutput(; fields..., body = replace(output.body, html => ""))
+end
+
 page = get(ARGS, 1, joinpath(@__DIR__, "teaching.html"))
 path = get(ARGS, 2, joinpath(@__DIR__, "teaching.jl"))
 
@@ -26,6 +41,7 @@ try
     for cell in notebook.cells
         cell.errored && error("a cell of the notebook failed: $(cell.output.body[:msg])")
     end
+    leave_out!(notebook, SLOW_START)
     # The page doesn't need to say which folder the notebook was in
     notebook.path = basename(path)
     # Without the link to run it on a public server, which can't find the model
