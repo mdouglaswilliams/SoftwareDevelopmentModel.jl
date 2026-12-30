@@ -26,15 +26,15 @@ end
 end
 
 @testset "the largest and smallest values are allowed" begin
-    s = settings(projects = "200", runs = "1000", min_utilization = 1)
-    @test (s.projects, s.runs, s.min_utilization) == (200, 1000, 1.0)
+    s = settings(projects = "200", runs = "2000", min_utilization = 1)
+    @test (s.projects, s.runs, s.min_utilization) == (200, 2000, 1.0)
     s = settings(projects = "1", testing = "1", min_utilization = 0)
     @test (s.projects, s.staffing[3], s.min_utilization) == (1, :testing => 1.0, 0.0)
 end
 
 @testset "anything else is an error: $box = $value" for (box, value) in (
         :projects => "0", :projects => "201", :projects => "ten", :projects => "",
-        :runs => "0", :runs => "1001", :first_run => "-1", :first_run => "1.5",
+        :runs => "0", :runs => "2001", :first_run => "-1", :first_run => "1.5",
         :project_management => "-3", :development => "0", :testing => "2.5",
         :min_utilization => 1.5)
     @test_throws ArgumentError settings(; box => value)

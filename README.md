@@ -96,7 +96,7 @@ julia --project=gui gui/gui.jl
 
 Installing takes some minutes, as GLMakie is large. The window does its runs in up to four
 worker processes, which start with it, so the first run takes longer. It allows up to 200
-projects and 1,000 runs. A blank staff box means unlimited staff.
+projects and 2,000 runs. A blank staff box means unlimited staff.
 
 ## The model
 

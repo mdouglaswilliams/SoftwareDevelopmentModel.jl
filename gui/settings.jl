@@ -14,7 +14,7 @@ const AREA_TITLES = (project_management = "Project management", development = "D
 
 # Larger models can take many seconds for one run when staff are very short
 const MAX_PROJECTS = 200
-const MAX_RUNS = 1000
+const MAX_RUNS = 2000
 
 """
     Settings
