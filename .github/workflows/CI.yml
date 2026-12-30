@@ -83,3 +83,28 @@ jobs:
         run: julia --project=notebook -e 'using Pkg; Pkg.instantiate()'
       - name: Run the notebook's tests
         run: julia --project=notebook notebook/test/runtests.jl
+      - name: Export the notebook as a web page
+        run: |
+          mkdir _site
+          julia --project=notebook notebook/export.jl _site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: _site
+
+  # Publishes the web page of the notebook on GitHub Pages, once all of the tests have passed
+  publish:
+    name: Publish the notebook
+    needs: [test, notebook]
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy

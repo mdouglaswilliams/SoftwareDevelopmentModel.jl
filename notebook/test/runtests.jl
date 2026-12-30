@@ -3,6 +3,7 @@
 #
 #     julia --project=notebook notebook/test/runtests.jl
 
+using Base64: base64decode
 using EventLoom: @schedule
 using Pluto
 using SoftwareDevelopmentModel: project_generator
@@ -173,7 +174,14 @@ end
         worked, output = fetch(good)
         @test worked
         @test filesize(page) > 100_000
-        @test occursin("<title>Why are software projects late?", read(page, String))
+        html = read(page, String)
+        @test occursin("<title>Why are software projects late?", html)
+        @test occursin("The sliders don't work on this page", html)
+        # The page can be shared, so it doesn't say where on the computer the notebook is
+        state = match(r"pluto_statefile = \"data:;base64,([^\"]+)\"", html)[1]
+        state = String(base64decode(state))
+        @test occursin("teaching.jl", state)
+        @test !occursin(dirname(dirname(@__DIR__)), state)
         worked, output = fetch(bad)
         @test !worked
         @test occursin("on purpose", output)
