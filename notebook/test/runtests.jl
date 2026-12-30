@@ -81,6 +81,34 @@ exercise_output() = only(cell for cell in notebook.cells
     @test occursin("Not yet", exercise_output())
 end
 
+"Run export.jl, and return whether it succeeded and what it printed."
+function export_page(arguments...)
+    output = IOBuffer()
+    script = joinpath(@__DIR__, "..", "export.jl")
+    command = `$(Base.julia_cmd()) --project=$(Base.active_project()) --startup-file=no
+               $script $arguments`
+    process = run(pipeline(ignorestatus(command); stdout = output, stderr = output))
+    success(process), String(take!(output))
+end
+
+@testset "exporting makes a web page of the notebook, unless a cell fails" begin
+    mktempdir() do folder
+        page, no_page = joinpath(folder, "page.html"), joinpath(folder, "none.html")
+        failing = joinpath(folder, "failing.jl")
+        Pluto.save_notebook(Pluto.Notebook([Pluto.Cell("error(\"on purpose\")")], failing))
+        good = @async export_page(page)
+        bad = @async export_page(no_page, failing)
+        worked, output = fetch(good)
+        @test worked
+        @test filesize(page) > 100_000
+        @test occursin("<title>Why are software projects late?", read(page, String))
+        worked, output = fetch(bad)
+        @test !worked
+        @test occursin("on purpose", output)
+        @test !isfile(no_page)
+    end
+end
+
 end
 
 Pluto.SessionActions.shutdown(session, notebook)

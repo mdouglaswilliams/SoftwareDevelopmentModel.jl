@@ -1,6 +1,10 @@
 ### A Pluto.jl notebook ###
 # v1.1.2
 
+#> [frontmatter]
+#> title = "Why are software projects late?"
+#> description = "Six short lessons with a model of an organization that develops software"
+
 using Markdown
 using InteractiveUtils
 

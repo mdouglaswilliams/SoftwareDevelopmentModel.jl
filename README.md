@@ -98,6 +98,30 @@ Installing takes some minutes, as GLMakie is large. The window does its runs in 
 worker processes, which start with it, so the first run takes longer. It allows up to 200
 projects and 2,000 runs. A blank staff box means unlimited staff.
 
+## The teaching notebook
+
+A [Pluto](https://plutojl.org) notebook teaches the ideas in the model with six short lessons:
+one project, late with unlimited staff, competing for staff, a whole organization, chance, and
+an exercise. Each one has sliders, a chart that follows them, and a question with its answer.
+It needs no knowledge of the model or of Julia.
+
+It needs Julia 1.11 or later. Download this repository, and in its folder install the
+notebook's packages, once, which takes some minutes. Then start it:
+
+```
+julia --project=notebook -e 'using Pkg; Pkg.instantiate()'
+julia --project=notebook notebook/start.jl
+```
+
+It opens in the browser. The charts take a minute or two to appear the first time.
+
+People without Julia can read it as a web page, on which the sliders don't work. This writes
+the page to `notebook/teaching.html`:
+
+```
+julia --project=notebook notebook/export.jl
+```
+
 ## The model
 
 ### Projects
@@ -207,6 +231,7 @@ The projects, formulas, activities and rules are the same. These are different:
 | [src/management.jl](src/management.jl) | `management-model.rkt` | The staffing rules, and the process of a functional area |
 | [src/run.jl](src/run.jl) | `main.rkt` | Running the model and printing the results |
 | [gui/](gui) | | The window |
+| [notebook/](notebook) | | The teaching notebook |
 
 Run the tests from this folder:
 
@@ -218,6 +243,12 @@ The tests of the window need a display, so they are separate:
 
 ```
 julia --project=gui gui/test/runtests.jl
+```
+
+Those of the notebook need its packages, but no display:
+
+```
+julia --project=notebook notebook/test/runtests.jl
 ```
 
 ## Use of AI

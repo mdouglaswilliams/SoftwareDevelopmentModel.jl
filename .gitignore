@@ -2,6 +2,7 @@
 # window's and the notebook's aren't, as the results don't depend on their packages.
 /gui/Manifest.toml
 /notebook/Manifest.toml
+/notebook/teaching.html
 *.jl.cov
 *.jl.*.cov
 *.jl.mem
