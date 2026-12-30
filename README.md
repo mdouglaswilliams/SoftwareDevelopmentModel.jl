@@ -26,8 +26,8 @@ julia --project run.jl
 ```
 
 This runs the model once with 100 projects, and prints the statistics of each functional
-area. It then runs it 500 times, and prints the statistics of the most staff each area
-needed in a run. To choose the numbers of projects and runs, add them:
+area and of the projects' delays. It then runs it 500 times, and prints the statistics of the
+most staff each area needed in a run, and of the mean and the longest project delay. To choose the numbers of projects and runs, add them:
 `julia --project run.jl 50 200`.
 
 Or use it from the Julia prompt, started with `julia --project`:
@@ -119,6 +119,17 @@ runs:
 The range is wide because a few systems projects are very large. Utilization is always 0
 with unlimited staff, as it is the share of the staff that is assigned.
 
+A project's delay is the time its activities took beyond their estimated development times.
+In the same 500 runs, the delays come only from asking for fewer people than the work needs:
+
+| Project delay in a run, in days | Mean | Lowest | Highest |
+|---|---|---|---|
+| Mean of the projects | 17.4 | 12.2 | 24.8 |
+| Longest | 72.2 | 48.8 | 85.7 |
+
+With the limited staff in the example above, the mean delay in one run rises from 19 days to
+358, and the longest from 68 days to 1,619.
+
 ## Differences from the Racket model
 
 The projects, formulas, activities and rules are the same. These are different:
@@ -128,6 +139,7 @@ The projects, formulas, activities and rules are the same. These are different:
 - The staffing rules make a list of the staffing changes, and the functional area sends them
   to the projects after the rules have finished. In Racket, the rules call the projects
   themselves.
+- `run_model` prints the projects' delays. The Racket model only shows them in its trace.
 - A run in which some projects never finish, for example because an area has no staff, is an
   error.
 

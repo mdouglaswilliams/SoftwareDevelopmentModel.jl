@@ -188,3 +188,36 @@ end
     @test occursin("project_management", message)
     @test length(message) < 20_000
 end
+
+# The number that print_stats printed for a statistic, under a title.
+function printed_stat(output, title, stat)
+    lines = split(output, '\n')
+    start = findfirst(==(title), lines)
+    isnothing(start) && return nothing
+    line = lines[findnext(l -> startswith(strip(l), "$stat ="), lines, start)]
+    parse(Float64, last(split(line, "= ")))
+end
+
+@testset "run_model of one run prints the statistics of the projects' delays" begin
+    delays = [p.cum_delay for p in simulate_projects(10, 0).projects]
+    output = printed(() -> run_model(10))
+    title = "Project delay, in days"
+    @test printed_stat(output, title, "n") == 10
+    @test printed_stat(output, title, "min") ≈ minimum(delays)
+    @test printed_stat(output, title, "max") ≈ maximum(delays)
+    @test printed_stat(output, title, "mean") ≈ sum(delays) / 10
+end
+
+@testset "run_model of many runs prints each run's mean and longest delay" begin
+    delays = [[p.cum_delay for p in simulate_projects(10, run).projects] for run in 0:3]
+    means, longest = sum.(delays) ./ 10, maximum.(delays)
+    output = printed(() -> run_model(10; runs = 4))
+    for (title, values) in ("Mean project delay, in days" => means,
+                            "Longest project delay, in days" => longest)
+        @test printed_stat(output, title, "n") == 4
+        @test printed_stat(output, title, "min") ≈ minimum(values)
+        @test printed_stat(output, title, "max") ≈ maximum(values)
+        @test printed_stat(output, title, "mean") ≈ sum(values) / 4
+    end
+    @test !occursin("Project delay, in days", output)
+end
