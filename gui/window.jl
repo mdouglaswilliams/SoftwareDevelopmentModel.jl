@@ -13,7 +13,8 @@ const DRAW_INTERVAL = 0.1
     show_window(runner; visible = true)
 
 Show the window, which does its runs with `runner`. Return its parts as
-`(; figure, screen, runner, controls, status, axes, summary)`.
+`(; figure, screen, runner, controls, status, axes, summary, shown)`, where `shown()` is the
+[`Results`](@ref) in the charts, or `nothing`.
 """
 function show_window(runner::Runner; visible = true)
     figure = Figure(size = (1200, 850))
@@ -51,6 +52,7 @@ function show_window(runner::Runner; visible = true)
         end
         function on_done(results, error)
             isopen(screen) || return
+            isnothing(error) || println(stderr, sprint(showerror, error))
             done = runs_done(results)
             if done > 0
                 shown = results
@@ -66,7 +68,7 @@ function show_window(runner::Runner; visible = true)
 
     on(_ -> run!(), controls.run.clicks)
     on(_ -> stop!(runner), controls.stop.clicks)
-    (; figure, screen, runner, controls, status, axes, summary)
+    (; figure, screen, runner, controls, status, axes, summary, shown = () -> shown)
 end
 
 "Add the boxes, the slider and the buttons at a place in the figure, and return them by name."

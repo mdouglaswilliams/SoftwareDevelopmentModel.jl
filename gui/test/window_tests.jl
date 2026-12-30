@@ -82,6 +82,73 @@ end
     type!(window; projects = "20", runs = "1")
 end
 
+"The edges of a histogram's bins."
+bins(plot) = plot.bins[]
+@testset "many runs draw histograms of the runs" begin
+    type!(window; projects = "20", runs = "1")
+    run_all!(window)
+    type!(window; runs = "20")
+    run_all!(window)
+    @test window.status.text[] == "Done: 20 runs"
+    results = window.shown()
+    for area in GUI_AREAS
+        @test isempty(plots(window.axes[area], Stairs))
+        @test last(plots(window.axes[area], Hist))[1][] == most_staff(results, area)
+    end
+    @test last(plots(window.axes.delays, Hist))[1][] == mean_delays(results)
+    # The results before it were of one run, so they aren't behind it
+    @test length(plots(window.axes.delays, Hist)) == 1
+    @test !occursin("Previous", window.summary.text[])
+end
+
+@testset "the previous result of many runs is behind the new one, with the same bins" begin
+    before = window.shown()
+    set_close_to!(window.controls.min_utilization, 0)
+    run_all!(window)
+    results = window.shown()
+    @test results.settings.min_utilization == 0
+    for (ax, values) in ((window.axes.delays, mean_delays),
+                         (window.axes.testing, r -> most_staff(r, :testing)))
+        behind, front = plots(ax, Hist)
+        @test behind[1][] == values(before)
+        @test front[1][] == values(results)
+        @test bins(behind) == bins(front) == bin_edges(values(before), values(results))
+    end
+    @test occursin("Previous (grey)", window.summary.text[])
+    set_close_to!(window.controls.min_utilization, 0.95)
+end
+
+@testset "one run after many has nothing behind it, and another one does" begin
+    type!(window; runs = "1")
+    run_all!(window)
+    @test length(plots(window.axes.testing, Stairs)) == 1
+    @test isempty(plots(window.axes.testing, Hist))
+    type!(window; testing = "10")
+    run_all!(window)
+    @test length(plots(window.axes.testing, Stairs)) == 2
+    type!(window; testing = "")
+end
+
+@testset "stopped runs are kept, and compared with the next ones" begin
+    type!(window; projects = "50", runs = "500")
+    click!(window.controls.run)
+    results = window_runner.job.results
+    @test wait_for(() -> runs_done(results) >= 3)
+    click!(window.controls.stop)
+    done = runs_done(results)
+    @test window.status.text[] == "Stopped after $done of 500 runs"
+    @test only(plots(window.axes.delays, Hist))[1][] == mean_delays(results)
+    type!(window; projects = "20", runs = "5")
+    run_all!(window)
+    @test first(plots(window.axes.delays, Hist))[1][] == mean_delays(results)
+    type!(window; runs = "1")
+end
+
+@testset "an error is shown as its first line, without the worker it came from" begin
+    @test short_message(ErrorException("too bad\nmore")) == "too bad"
+    @test short_message(ErrorException("On worker 2:\ntoo bad\nmore")) == "too bad"
+end
+
 @testset "closing the window ends its runs" begin
     other = show_window(window_runner; visible = false)
     type!(other; projects = "50", runs = "500")

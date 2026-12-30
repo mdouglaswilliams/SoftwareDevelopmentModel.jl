@@ -73,6 +73,28 @@ plot_history(results.mean_delays; title = "Mean project delay in a run, in days"
 plot_history(results.longest_delays; title = "Longest project delay in a run, in days")
 ```
 
+## The window
+
+A window sets the options, runs the model, and draws the results:
+
+- **One run** draws the staff assigned in each area over time, with a line at the staff limit,
+  and a histogram of the projects' delays.
+- **Many runs** draw histograms of the most staff each area needed in a run and of the mean
+  delay in a run, which fill in as the runs finish.
+- The result before is behind the new one in grey, if both are of one run or both of many, and
+  their numbers are side by side.
+
+It needs a display, and Julia 1.11 or later. It has its own packages, so install them first:
+
+```
+julia --project=gui -e 'using Pkg; Pkg.instantiate()'
+julia --project=gui gui/gui.jl
+```
+
+Installing takes some minutes, as GLMakie is large. The window does its runs in up to four
+worker processes, which start with it, so the first run takes longer. It allows up to 200
+projects and 1,000 runs. A blank staff box means unlimited staff.
+
 ## The model
 
 ### Projects
@@ -181,11 +203,18 @@ The projects, formulas, activities and rules are the same. These are different:
 | [src/development.jl](src/development.jl) | `development-model.rkt` | The activities, and the process that develops a project |
 | [src/management.jl](src/management.jl) | `management-model.rkt` | The staffing rules, and the process of a functional area |
 | [src/run.jl](src/run.jl) | `main.rkt` | Running the model and printing the results |
+| [gui/](gui) | | The window |
 
 Run the tests from this folder:
 
 ```
 julia --project -e 'using Pkg; Pkg.test()'
+```
+
+The tests of the window need a display, so they are separate:
+
+```
+julia --project=gui gui/test/runtests.jl
 ```
 
 ## Use of AI
