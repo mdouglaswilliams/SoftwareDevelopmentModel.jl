@@ -43,13 +43,15 @@ function show_window(runner::Runner; visible = true)
             return
         end
         previous = shown
+        drawn = false        # whether any of these runs have been drawn
         status.text[] = isnothing(previous) ?
             "Running. The first run takes longer, as the model has to be compiled" : "Running"
         function on_run(results)
             isopen(screen) || return stop!(runner)
             (isfull(results) || time() - last_drawn < DRAW_INTERVAL) && return
             status.text[] = "$(runs_done(results)) of $(settings.runs) runs"
-            draw!(axes, summary, results, previous)
+            draw!(axes, summary, results, previous; keep_zoom = drawn)
+            drawn = true
             last_drawn = time()
         end
         function on_done(results, error)
@@ -58,7 +60,7 @@ function show_window(runner::Runner; visible = true)
             # Stop calls this in the task that draws the window, which an error would end
             try
                 if done > 0
-                    draw!(axes, summary, results, previous)
+                    draw!(axes, summary, results, previous; keep_zoom = drawn)
                     shown = results
                 end
             catch e
@@ -69,6 +71,8 @@ function show_window(runner::Runner; visible = true)
                 "Error: $(workers_message(workers_left(runner)))" :
                 !isnothing(error) ? "Error: $(short_message(error))" :
                 isfull(results) ? "Done: $done $(done == 1 ? "run" : "runs")" :
+                done == 0 ? "Stopped before a run finished" *
+                    (isnothing(shown) ? "" : ". The charts still show the result before") :
                 "Stopped after $done of $(settings.runs) runs"
         end
         try
@@ -81,6 +85,12 @@ function show_window(runner::Runner; visible = true)
 
     on(_ -> run!(), controls.run.clicks)
     on(_ -> stop!(runner), controls.stop.clicks)
+    # Before the boxes, which use up the Enter key
+    on(events(figure).keyboardbutton; priority = 100) do event
+        event.action == Keyboard.press && event.key in (Keyboard.enter, Keyboard.kp_enter) &&
+            run!()
+        Consume(false)
+    end
     (; figure, screen, runner, controls, status, axes, summary, shown = () -> shown)
 end
 
@@ -129,12 +139,14 @@ function short_message(error)
 end
 
 """
-    draw!(axes, summary, results, previous)
+    draw!(axes, summary, results, previous; keep_zoom = false)
 
 Draw the results, and the previous ones behind them if both are of one run or both of many.
-Either can be `nothing`.
+Either can be `nothing`. The charts are fitted to what is drawn, except for those that have
+been zoomed or moved, if `keep_zoom` is true.
 """
-function draw!(axes, summary, results, previous)
+function draw!(axes, summary, results, previous; keep_zoom = false)
+    zoomed = [ax => ax.targetlimits[] for ax in axes if keep_zoom && is_zoomed(ax)]
     foreach(empty!, axes)
     isnothing(results) || isnothing(previous) || comparable(results, previous) ||
         (previous = nothing)
@@ -146,13 +158,7 @@ function draw!(axes, summary, results, previous)
         ax.ylabel = single ? "People" : "Share of runs"
         isnothing(results) && continue
         if single
-            for (r, color) in ((previous, PREVIOUS_COLOR), (results, COLOR))
-                isnothing(r) && continue
-                history = only(finished(r)).histories[i]
-                stairs!(ax, Point2f.(history.times, history.values); step = :post, color)
-            end
-            limit = Dict(results.settings.staffing)[area]
-            isinf(limit) || hlines!(ax, limit; color = :firebrick, linestyle = :dash)
+            staff_over_time!(ax, i, results, previous)
         else
             histograms!(ax, r -> most_staff(r, area), results, previous)
         end
@@ -163,7 +169,38 @@ function draw!(axes, summary, results, previous)
     isnothing(results) && return
     histograms!(axes.delays, single ? delays : mean_delays, results, previous)
     foreach(autolimits!, axes)
+    for (ax, limits) in zoomed
+        ax.targetlimits[] = limits
+    end
     summary.text[] = summary_text(results, previous)
+    nothing
+end
+
+"Return whether a chart shows something else than what fits its plots."
+function is_zoomed(ax)
+    shown = ax.targetlimits[]
+    fitted = (Makie.xautolimits(ax), Makie.yautolimits(ax))
+    !all(isapprox(minimum(shown)[i], fitted[i][1]; atol = 1e-6 * widths(shown)[i]) &&
+         isapprox(maximum(shown)[i], fitted[i][2]; atol = 1e-6 * widths(shown)[i]) for i in 1:2)
+end
+
+"""
+Draw the staff of the `i`th area over time in one run, and its limit, in front of those of
+the previous run. The title has the limit too, as one far above the staff is out of view.
+"""
+function staff_over_time!(ax, i, results, previous)
+    parts = [(r, only(finished(r)), Dict(r.settings.staffing)[GUI_AREAS[i]], colors...)
+             for (r, colors...) in ((previous, PREVIOUS_COLOR, PREVIOUS_COLOR),
+                                    (results, COLOR, :firebrick)) if !isnothing(r)]
+    most = maximum(data.most_staff[i] for (_, data) in parts)
+    for (_, data, limit, color, limit_color) in parts
+        history = data.histories[i]
+        stairs!(ax, Point2f.(history.times, history.values); step = :post, color)
+        isinf(limit) || hlines!(ax, limit; color = limit_color, linestyle = :dash,
+                                yautolimits = limit <= 1.5 * most)
+    end
+    limit = parts[end][3]
+    isinf(limit) || (ax.title = "$(ax.title[]), of $(Int(limit))")
     nothing
 end
 

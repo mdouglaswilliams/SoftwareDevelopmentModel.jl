@@ -80,6 +80,16 @@ end
     @test delays(results) == delays(expected)
 end
 
+# One of these runs takes some seconds
+@testset "runs started just after stopping don't wait for slow ones to finish" begin
+    stopped = started(runner, run_settings(200, 200; development = 12, min_utilization = 0.5))
+    sleep(0.5)
+    @test runs_done(stopped.results) == 0
+    stop!(runner)
+    seconds = @elapsed finished_results(runner, run_settings(5, 2))
+    @test seconds < 0.5
+end
+
 @testset "an error in a run is reported once, and the next runs work" begin
     job = started(runner, run_settings(5, 20; development = 0))
     @test wait_until(() -> !isempty(job.done))

@@ -1,18 +1,42 @@
 # The results of the runs the window makes, and the numbers and text it shows for them.
 
-using EventLoom: history_data
-using SoftwareDevelopmentModel: MIN_UTILIZATION, simulate_projects
+using EventLoom: @schedule, history_data, monitor!, stop_simulation
+using SoftwareDevelopmentModel: MIN_UTILIZATION, project_generator, simulate
 
 """
-    run_data(projects, run, staffing, min_utilization)
+    run_data(projects, run, staffing, min_utilization; stopped = () -> false)
 
 Do one run of the model, and return what the window needs from it as
 `(; delays, most_staff, histories)`: the delay of each project, and, for each of `GUI_AREAS`,
 the most staff assigned and the staff assigned over time, as `(; times, values)`. This is
 plain data, so that it can be sent from a worker process.
+
+`stopped()` is called after each event of the simulation. Once it returns `true`, the run ends
+early, and `nothing` is returned. Other tasks get a turn during the run, so one of them can
+stop it.
 """
-function run_data(projects, run, staffing, min_utilization)
-    result = simulate_projects(projects, run, staffing; min_utilization)
+function run_data(projects, run, staffing, min_utilization; stopped = () -> false)
+    ended_early = false
+    last_turn = time()
+    function check()
+        if time() - last_turn > 0.01
+            yield()
+            last_turn = time()
+        end
+        stopped() || return
+        ended_early = true
+        stop_simulation()
+    end
+    result = try
+        simulate(staffing; min_utilization) do develop
+            monitor!(check)
+            @schedule at 0.0 project_generator(projects, run, develop)
+        end
+    catch
+        # The developments that hadn't finished look stuck
+        ended_early || rethrow()
+    end
+    ended_early && return nothing
     areas = [only(filter(a -> a.name == name, result.areas)) for name in GUI_AREAS]
     (; delays = [p.cum_delay for p in result.projects],
        most_staff = [a.assigned.stats.max for a in areas],

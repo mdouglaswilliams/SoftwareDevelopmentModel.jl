@@ -84,6 +84,9 @@ A window sets the options, runs the model, and draws the results:
 - The result before is behind the new one in grey, if both are of one run or both of many, and
   their numbers are side by side.
 
+Click Run or press Enter to start. If you zoom a chart while the runs finish, it stays that
+way until the next time you start.
+
 It needs a display, and Julia 1.11 or later. It has its own packages, so install them first:
 
 ```

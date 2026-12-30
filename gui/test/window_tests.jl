@@ -164,6 +164,73 @@ end
     @test short_message(ErrorException("On worker 2:\ntoo bad\nmore")) == "too bad"
 end
 
+press_enter!(window) = (events(window.figure).keyboardbutton[] =
+    Makie.KeyEvent(Keyboard.enter, Keyboard.press); nothing)
+
+@testset "Enter starts the runs, with what is in the box being typed in" begin
+    box = window.controls.projects
+    Makie.focus!(box)
+    type!(window; projects = "21")
+    press_enter!(window)
+    @test isrunning(window_runner)
+    @test wait_for(() -> !isrunning(window_runner))
+    @test window.shown().settings.projects == 21
+    type!(window; projects = "20")
+end
+
+@testset "stopping before a run has finished says so, and what the charts show" begin
+    before = window.shown()
+    type!(window; projects = "200", runs = "500")
+    click!(window.controls.run)
+    click!(window.controls.stop)
+    @test window.status.text[] ==
+          "Stopped before a run finished. The charts still show the result before"
+    @test window.shown() === before
+    type!(window; projects = "20", runs = "1")
+end
+
+@testset "zooming lasts while the runs finish, and the next ones fit the chart again" begin
+    type!(window; projects = "50", runs = "500")
+    click!(window.controls.run)
+    results, ax, other = window_runner.job.results, window.axes.delays, window.axes.testing
+    drawn() = occursin("of 500 runs", window.status.text[])
+    @test wait_for(drawn)
+    zoomed = Rect2d(1, 0.05, 2, 0.1)
+    ax.targetlimits[] = zoomed
+    plot = last(plots(ax, Hist))
+    @test wait_for(() -> last(plots(ax, Hist)) !== plot)
+    @test ax.targetlimits[] == zoomed
+    click!(window.controls.stop)
+    @test ax.targetlimits[] == zoomed
+    @test other.targetlimits[] != zoomed
+    type!(window; projects = "20", runs = "5")
+    run_all!(window)
+    @test ax.targetlimits[] != zoomed
+    type!(window; runs = "1")
+end
+
+"The highest value a chart shows."
+top(ax) = maximum(ax.targetlimits[])[2]
+@testset "a staff limit far above the staff doesn't squash the chart" begin
+    type!(window; development = "5000", testing = "10")
+    run_all!(window)
+    most = only(finished(window.shown())).most_staff[2]
+    @test top(window.axes.development) < 1.5 * most
+    @test top(window.axes.testing) >= 10
+    @test window.axes.development.title[] == "Development: staff assigned, of 5000"
+    @test window.axes.project_management.title[] == "Project management: staff assigned"
+end
+
+@testset "the staff limit of the previous result is drawn behind the new one" begin
+    type!(window; development = "", testing = "8")
+    run_all!(window)
+    behind, front = plots(window.axes.testing, HLines)
+    @test (behind[1][], front[1][]) == (10, 8)
+    @test to_color(behind.color[]) == to_color(PREVIOUS_COLOR)
+    @test only(plots(window.axes.development, HLines))[1][] == 5000
+    type!(window; testing = "")
+end
+
 "Call `f` while drawing the results is an error."
 function with_broken_drawing(f)
     broken = on(_ -> error("can't draw"), window.summary.text)

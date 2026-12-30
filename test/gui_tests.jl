@@ -75,6 +75,17 @@ end
     end
 end
 
+@testset "a run that is stopped ends early, and has no data" begin
+    checks = Ref(0)
+    count_checks(limit) = () -> (checks[] += 1) > limit
+    whole = run_data(100, 0, UNLIMITED_STAFFING, 0.95; stopped = count_checks(Inf))
+    @test whole == run_data(100, 0, UNLIMITED_STAFFING, 0.95)
+    @test checks[] > 100
+    checks[] = 0
+    @test isnothing(run_data(100, 0, UNLIMITED_STAFFING, 0.95; stopped = count_checks(50)))
+    @test checks[] == 51
+end
+
 @testset "min_utilization and the first run are used" begin
     results = results_of(settings(projects = "10", first_run = "5", min_utilization = 0))
     @test maximum(delays(results)) < 1e-6
