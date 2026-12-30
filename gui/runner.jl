@@ -1,6 +1,6 @@
 # Doing the window's runs in worker processes, so that the window never has to wait for one.
 
-using Distributed: addprocs, procs, remotecall_eval, remotecall_fetch, rmprocs
+using Distributed: addprocs, interrupt, procs, remotecall_eval, remotecall_fetch, rmprocs
 
 include("settings.jl")
 include("results.jl")
@@ -112,10 +112,22 @@ left to finish, and then dropped. If nothing is running, do nothing.
 """
 stop!(runner::Runner) = isrunning(runner) && finish!(runner, runner.job, nothing)
 
-"Stop the runs and end the worker processes."
+"Stop the runs and end the worker processes, even if they are busy."
 function Base.close(runner::Runner)
     stop!(runner)
-    rmprocs(collect(keys(runner.locks)); waitfor = 5)
+    ids = collect(keys(runner.locks))
+    try
+        rmprocs(ids; waitfor = 1)
+    catch
+        # A worker that is compiling or simulating doesn't answer until it has finished
+        for id in ids
+            try
+                interrupt(id)
+            catch e
+                e isa KeyError || rethrow()        # it has ended already
+            end
+        end
+    end
     empty!(runner.locks)
     nothing
 end

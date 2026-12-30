@@ -110,12 +110,22 @@ end
     edges = bin_edges([1.0, 5.0], [3.0, 9.0])
     @test length(edges) == 31
     @test first(edges) <= 1 && last(edges) > 9
-    @test length(bin_edges([1, 5]; bins = 10)) == 11
+    @test length(bin_edges([1.0, 5.0]; bins = 10)) == 11
     for values in ([0.0, 0.0], [476, 476], Float64[], [1e6, 1e6])
         edges = bin_edges(values)
         @test issorted(edges; lt = <=)
         @test all(first(edges) .<= values .< last(edges))
     end
+end
+
+# Otherwise some bins would hold more whole numbers than others, and look like peaks
+@testset "every bin of whole numbers holds as many of them: $low to $high" for (low, high) in
+        ((15, 50), (1, 5), (7, 7), (0, 30), (200, 5758))
+    edges = bin_edges([low, high], [low])
+    held = [count(n -> a <= n < b, low:(high + 10_000)) for (a, b) in zip(edges, edges[2:end])]
+    @test allequal(held) && held[1] >= 1
+    @test length(held) <= 30
+    @test first(edges) < low && high < last(edges)
 end
 
 @testset "the summary has the numbers, beside those of the previous result" begin

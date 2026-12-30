@@ -68,10 +68,16 @@ end
     bin_edges(vectors...; bins = 30)
 
 Return the edges of the bins of histograms of the vectors, which are the same for all of them.
-Every value is in a bin, even if there are none, or they are all equal.
+Every value is in a bin, even if there are none, or they are all equal. If the values are whole
+numbers, there may be fewer bins, and every bin holds as many whole numbers as the others.
 """
 function bin_edges(vectors...; bins = 30)
     values = reduce(vcat, vectors)
+    if eltype(values) <: Integer && !isempty(values)
+        low, high = extrema(values)
+        width = cld(high - low + 1, bins)
+        return collect(range(low - 0.5; step = width, length = cld(high - low + 1, width) + 1))
+    end
     low, high = isempty(values) ? (0.0, 1.0) : Float64.(extrema(values))
     # A bin has its lower edge but not its upper one, so go a little past the highest value
     width = high > low ? (high - low) * 1.001 : 1.0

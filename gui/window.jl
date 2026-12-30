@@ -62,7 +62,11 @@ function show_window(runner::Runner; visible = true)
                 isfull(results) ? "Done: $done $(done == 1 ? "run" : "runs")" :
                 "Stopped after $done of $(settings.runs) runs"
         end
-        start!(runner, settings; on_run, on_done)
+        try
+            start!(runner, settings; on_run, on_done)
+        catch e
+            status.text[] = "Error: $(short_message(e))"
+        end
         nothing
     end
 

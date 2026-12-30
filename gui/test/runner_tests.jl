@@ -1,6 +1,6 @@
 # Tests of gui/runner.jl, with real worker processes.
 
-using Distributed: nprocs
+using Distributed: Distributed, nprocs
 using SoftwareDevelopmentModel: UNLIMITED_STAFFING, run_model
 using Test
 
@@ -94,6 +94,20 @@ end
     @test wait_until(() -> !isempty(job.done))
     @test occursin("can't draw", sprint(showerror, last(only(job.done))))
     @test !isrunning(runner)
+end
+
+"Return whether the process with an id of the operating system is running."
+is_alive(pid) = ccall(:uv_kill, Cint, (Cint, Cint), pid, 0) == 0
+
+# The workers are still compiling the model, and don't answer
+@testset "closing just after starting ends the worker processes, without an error" begin
+    other = Runner(; workers = 2)
+    pids = [Distributed.worker_from_id(id).config.ospid for id in keys(other.locks)]
+    @test all(is_alive, pids)
+    seconds = @elapsed close(other)
+    @test seconds < 5
+    @test wait_until(() -> !any(is_alive, pids); seconds = 2)
+    @test nprocs() == 3                    # the first runner's are left alone
 end
 
 @testset "closing removes the workers, even during a run" begin

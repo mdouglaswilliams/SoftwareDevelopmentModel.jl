@@ -160,5 +160,12 @@ end
     @test !isfull(results)
 end
 
-close(window.screen)
 close(window_runner)
+
+@testset "Run without any workers left says so" begin
+    click!(window.controls.run)
+    @test window.status.text[] == "Error: the worker processes have ended"
+    @test !isrunning(window_runner)
+end
+
+close(window.screen)
