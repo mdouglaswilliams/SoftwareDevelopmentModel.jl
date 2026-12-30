@@ -9,4 +9,5 @@ using Test
     @testset "Processes and runs" include("run_tests.jl")
     @testset "Script" include("script_tests.jl")
     @testset "Window settings and results" include("gui_tests.jl")
+    @testset "Lessons" include("lessons_tests.jl")
 end
