@@ -75,3 +75,74 @@ function activity_staffing(activity::Activity, project::Project)
     end
     staffing, min(1.0, effort / (staffing * time))
 end
+
+# The project development process
+
+"The number of working days in a month."
+const DAYS_PER_MONTH = 20.0
+
+"Print a line of the detailed trace, with the current time, if `trace` is true."
+project_trace(trace::Bool, line) = trace && println("$(current_time()): $line")
+
+"""
+    project_development(project, areas, trace)
+
+The process that develops a project, going through its activities in order. `areas` maps the
+name of each functional area to its [`FunctionalArea`](@ref). If `trace` is true, it prints
+what happens to the project.
+
+For each activity, it asks the activity's area for the desired staff and works until the
+activity is complete, however often its staff changes meanwhile. It keeps its staff for the
+next activity if that is in the same area, and releases them if not. The project's
+`cum_delay` accumulates the time its activities take beyond their estimates.
+"""
+@process project_development(project::Project, areas, trace::Bool) begin
+    project_trace(trace, "$(project.name) development started")
+    staff = Variable(0)
+    for activity in ACTIVITIES
+        area = areas[activity.area]
+        label = "$(project.name) $(activity.name)"
+        effort = programmer_months(activity, project)
+        ideal_end = current_time() + DAYS_PER_MONTH * development_time(activity, project)
+        desired, utilization = activity_staffing(activity, project)
+        project_trace(trace, "$label desired staffing is $desired with $utilization utilization")
+        @send area.process request_staffing(project, desired - staff[])
+        # Work with the staff the area assigns, which it can change at any time
+        completion = 0.0
+        last_change = current_time()
+        while completion < 1.0
+            # Without staff, the activity would take for ever
+            months_left = staff[] == 0 ? Inf :
+                          (1.0 - completion) * effort / (staff[] * utilization)
+            @select begin
+                @accept caller staffing_change(new_staff) begin
+                    project_trace(trace, "$label assigned $new_staff people")
+                    months = (current_time() - last_change) / DAYS_PER_MONTH
+                    completion += staff[] * utilization * months / effort
+                    last_change = current_time()
+                    staff[] = new_staff
+                    nothing
+                end
+                @else in DAYS_PER_MONTH * months_left begin
+                    completion = 1.0
+                end
+            end
+        end
+        # Rounding errors can't make the total delay negative
+        delay = current_time() - ideal_end
+        project.cum_delay = max(0.0, project.cum_delay + delay)
+        project_trace(trace, "$label completed with $delay delay")
+        following = next_activity(activity)
+        if isnothing(following) || following.area != activity.area
+            @send area.process request_staffing(project, -staff[])
+            @accept caller staffing_change(new_staff) begin
+                new_staff == 0 || error("$label expected zero staffing, got $new_staff")
+                staff[] = 0
+                nothing
+            end
+        end
+    end
+    project_trace(trace, "$(project.name) development completed with " *
+                         "$(project.cum_delay) total delay")
+    trace && print_stats(staff; title = description(project))
+end

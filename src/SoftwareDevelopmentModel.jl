@@ -5,8 +5,11 @@ and Retiform for the staffing rules.
 """
 module SoftwareDevelopmentModel
 
+export run_model
+
 using Distributions: Categorical, Exponential
-using EventLoom: @process, hold
+using EventLoom: Process, Variable, @accept, @process, @schedule, @select, @send,
+    @simulation, current_time, hold, print_stats, start_simulation, waiting_processes
 using Random: AbstractRNG, Xoshiro
 using Retiform: Inference, Ruleset, @inference, @posit, @replace, @rule, activate, retract,
     start_inference
@@ -15,5 +18,6 @@ include("project.jl")
 include("development.jl")
 include("management.jl")
 include("generator.jl")
+include("run.jl")
 
 end # module SoftwareDevelopmentModel

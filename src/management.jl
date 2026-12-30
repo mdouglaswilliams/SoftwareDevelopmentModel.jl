@@ -148,3 +148,58 @@ assigned_staff(manager::StaffManager) = staffing(manager)[1]
 
 "Return the number of the area's people who aren't assigned to a development."
 unassigned_staff(manager::StaffManager) = staffing(manager)[2]
+
+# The functional area process
+
+"""
+    FunctionalArea(name, staff)
+
+A functional area with `staff` people, or `Inf` for as many as are asked for. Its variables
+`assigned` and `utilization` record the staff assigned to developments, and the share of the
+staff that is assigned. Create it in the simulation it belongs to, and set `process` to its
+scheduled [`functional_area`](@ref) process.
+"""
+mutable struct FunctionalArea
+    const name::Symbol
+    const manager::StaffManager
+    const assigned::Variable{Int}
+    const utilization::Variable{Float64}
+    process::Process
+    FunctionalArea(name::Symbol, staff::Real) =
+        new(name, StaffManager(staff), Variable{Int}(0; history = true),
+            Variable{Float64}(0.0; history = true))
+end
+
+# EventLoom shows a process's arguments in errors. An area's rule network is far too big.
+Base.show(io::IO, area::FunctionalArea) = print(io, "FunctionalArea(:", area.name, ")")
+
+"""
+    functional_area(area)
+
+The process of a functional area. It accepts the message `request_staffing(project, delta)`
+from a development, runs the staffing rules, and then sends `staffing_change(staff)` to each
+development whose staff they change, in order.
+
+It sends them after the rules have finished, as other processes run while it waits for each
+one to be accepted.
+"""
+@process functional_area(area::FunctionalArea) begin
+    developments = Dict{Symbol, Process}()
+    while true
+        local name::Symbol, criticality::Int, delta::Int
+        @accept caller request_staffing(project, change) begin
+            name = project.name
+            developments[name] = caller
+            criticality = project.category.ordinal
+            delta = change
+            nothing
+        end
+        changes = request_staffing!(area.manager, name, criticality, delta)
+        assigned, unassigned = staffing(area.manager)
+        area.assigned[] = assigned
+        area.utilization[] = assigned / (assigned + unassigned)
+        for (development, staff) in changes
+            @send developments[development] staffing_change(staff)
+        end
+    end
+end
