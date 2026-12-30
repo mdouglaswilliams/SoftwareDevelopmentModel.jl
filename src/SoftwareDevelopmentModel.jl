@@ -10,6 +10,7 @@ using EventLoom: @process, hold
 using Random: AbstractRNG, Xoshiro
 
 include("project.jl")
+include("development.jl")
 include("generator.jl")
 
 end # module SoftwareDevelopmentModel
