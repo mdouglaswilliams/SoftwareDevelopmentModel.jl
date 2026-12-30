@@ -55,6 +55,32 @@ end
     @test isempty(red_cells())
 end
 
+@testset "lessons 4 to 6 work at both ends of their controls, in time to feel live" begin
+    lowest = (projects = 10, run_number = 0, org_management = 20, org_development = 100,
+              org_testing = 50, runs = 1, my_management = 20, my_development = 100,
+              my_testing = 50)
+    highest = (projects = 100, run_number = 20, org_management = 400,
+               org_development = 2_000, org_testing = 1_000, runs = 100, my_management = 400,
+               my_development = 2_000, my_testing = 1_000)
+    for values in (lowest, highest)              # the first time also compiles
+        set!(; values...)
+        @test isempty(red_cells())
+    end
+    @test (@elapsed set!(; lowest...)) < 5
+    @test (@elapsed set!(; highest...)) < 5
+end
+
+"The text of the cell that shows the result of the exercise."
+exercise_output() = only(cell for cell in notebook.cells
+                         if startswith(cell.code, "exercise_message(")).output.body
+
+@testset "the exercise says whether the target is met" begin
+    set!(my_management = 200, my_development = 1_000, my_testing = 500)
+    @test occursin("Target met", exercise_output())
+    set!(my_management = 100, my_development = 500, my_testing = 250)
+    @test occursin("Not yet", exercise_output())
+end
+
 end
 
 Pluto.SessionActions.shutdown(session, notebook)

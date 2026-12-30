@@ -5,7 +5,7 @@ using SoftwareDevelopmentModel: ACTIVITIES, run_model
 
 # In a module of its own, as it includes the same files of the window as gui_tests.jl
 include("../notebook/lessons.jl")
-using .Lessons: activity_plan, make_project, make_staffing, many_runs, staff_timeline, total_staff
+using .Lessons: activity_plan, make_project, make_staffing, many_runs, share_full, staff_timeline, total_staff
 
 lesson_project = make_project(:A, :applications, 10_000, 5.0)
 
@@ -63,4 +63,11 @@ end
 
 @testset "the total staff leaves out unlimited areas" begin
     @test total_staff(make_staffing(project_management = 10, testing = 5)) == 15
+end
+
+@testset "the share of the time that an area has nobody free" begin
+    history = (; times = [0.0, 2.0, 5.0, 10.0], values = [1, 4, 3, 3])
+    @test share_full(history, 4) == 0.3
+    @test share_full(history, 5) == 0
+    @test share_full((; times = [0.0], values = [0]), 4) == 0     # nothing happened
 end

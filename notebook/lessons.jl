@@ -108,6 +108,18 @@ function many_runs(projects::Int, runs::Int, staffing; min_utilization::Real = M
                                for (i, area) in enumerate(GUI_AREAS)))
 end
 
+"""
+    share_full(history, limit)
+
+Return the share of the time, from 0 to 1, that all of an area's `limit` people are assigned.
+`history` is the staff assigned over time, from [`run_data`](@ref).
+"""
+function share_full((; times, values), limit)
+    days = diff(times)
+    full = sum((days[i] for i in eachindex(days) if values[i] >= limit); init = 0.0)
+    full == 0 ? 0.0 : full / sum(days)
+end
+
 "Return the number of people in the areas whose staff is limited."
 total_staff(staffing) = Int(sum(staff for (_, staff) in staffing if isfinite(staff); init = 0))
 

@@ -143,6 +143,106 @@ It loses its manager on day 5, when the critical project starts, and waits for 3
 A second manager helps the first project without hurting the second. Nobody waits, and both are late only because of lesson 2.
 """)
 
+# ╔═╡ ca627fc0-0459-11f2-87fb-41b1b64f799a
+md"""
+## 4. A whole organization
+
+Now random projects arrive, about one every ten days, and every area has a limited number of people. Most projects are small, but a few are enormous.
+
+The charts show how many people of each area are working. The dashed line is all of them: when an area reaches it, nobody is free, and projects wait. (If the line is missing, the area never comes near it.) Each **run** is another random list of projects.
+"""
+
+# ╔═╡ 978bd1f0-0459-11f2-9456-d3aac4865ed6
+md"""
+Projects: $(@bind projects PlutoUI.Slider(10:10:100; default = 50, show_value = true))
+
+Run: $(@bind run_number PlutoUI.Slider(0:20; default = 3, show_value = true))
+
+Project managers: $(@bind org_management PlutoUI.Slider(20:20:400; default = 100, show_value = true))
+
+Developers: $(@bind org_development PlutoUI.Slider(100:100:2_000; default = 500, show_value = true))
+
+Testers: $(@bind org_testing PlutoUI.Slider(50:50:1_000; default = 250, show_value = true))
+"""
+
+# ╔═╡ 978bd1f0-0459-11f2-bc39-0be19b8c5074
+let
+	limits = (org_management, org_development, org_testing)
+	staffing = L.make_staffing(project_management = org_management,
+	                           development = org_development, testing = org_testing)
+	organization_chart(L.run_data(projects, run_number, staffing, 0.95), limits)
+end
+
+# ╔═╡ 978bd1f0-0459-11f2-8677-bfd0f031b2b4
+md"""
+**Question:** which area is the bottleneck in run 3, the one that holds up the projects most? Double its people. Which area would you help next?
+"""
+
+# ╔═╡ 978bd1f0-0459-11f2-8cb5-bb0d890ce7fc
+PlutoUI.details("Show the answer", md"""
+It is development. With 1,000 developers instead of 500, the mean delay falls from 1,729 days to 359. Doubling the managers or the testers instead leaves it above 1,400.
+
+The next step is a surprise. Now the testers are the ones who are most often all busy, but doubling them only brings the delay down to 343 days. Doubling the managers brings it to 180. The busiest area isn't always the one to help. Here planning comes first, and holds up everything after it.
+""")
+
+# ╔═╡ 978bd1f0-0459-11f2-ba4c-9bdd82213b6e
+md"""
+## 5. Chance
+
+In lesson 4, the result depended a lot on the run. So how far can you trust one run, or ten?
+
+Here every run has 20 projects, 200 managers, 1,000 developers and 500 testers. Only the random projects differ. The left chart shows the mean delay of the projects in each run. The right one shows the average of all the runs so far.
+"""
+
+# ╔═╡ 978bd1f0-0459-11f2-8726-adea94dc7c52
+md"""
+Runs: $(@bind runs PlutoUI.Slider(1:100; default = 1, show_value = true))
+"""
+
+# ╔═╡ 978bd1f0-0459-11f2-a5ef-bd420aafef62
+let
+	staffing = L.make_staffing(project_management = 200, development = 1_000, testing = 500)
+	chance_chart(L.many_runs(20, runs, staffing).mean_delays)
+end
+
+# ╔═╡ 978bd1f0-0459-11f2-9793-873ba4a806b1
+md"""
+**Question:** move the slider slowly from 1 to 100. After how many runs does the average settle down?
+"""
+
+# ╔═╡ 978bd1f0-0459-11f2-bc0d-b96c5da3eacb
+PlutoUI.details("Show the answer", md"""
+It doesn't, not in 100 runs. After four runs the average is 17 days, and after the fifth it is 165. At 50 runs it is down to 44, and at 100 it is back up to 102.
+
+In 90 of the 100 runs the mean delay is under 30 days. In a few, one enormous project takes everyone, and the delay is hundreds or even thousands of days. Those few runs decide the average. So the average alone hides what usually happens, and a handful of runs can hide what sometimes happens.
+""")
+
+# ╔═╡ 978bd1f0-0459-11f2-89c4-6b098f935179
+md"""
+## 6. Your turn
+
+Choose the staff of the organization. It has to do the first ten runs of lesson 5, of 20 projects each, with a mean delay of **200 days or less**. Use as few people as you can.
+"""
+
+# ╔═╡ 978bd1f0-0459-11f2-a41e-cb419e77f988
+md"""
+Project managers: $(@bind my_management PlutoUI.Slider(20:20:400; default = 100, show_value = true))
+
+Developers: $(@bind my_development PlutoUI.Slider(100:100:2_000; default = 500, show_value = true))
+
+Testers: $(@bind my_testing PlutoUI.Slider(50:50:1_000; default = 250, show_value = true))
+"""
+
+# ╔═╡ 978bd1f0-0459-11f2-90eb-9db95f91cee8
+exercise_message(my_result)
+
+# ╔═╡ 978bd1f0-0459-11f2-a3fc-632ee3b2f1c6
+PlutoUI.details("Show a good answer", md"""
+180 managers, 900 developers and 250 testers do it, with 1,330 people and a mean delay of 192 days. That is the best that a simple search found, so you may well find a better one.
+
+Most of the delay comes from two of the ten runs, as lesson 5 would lead you to expect. Is it worth hiring for them? That question has no answer in the model.
+""")
+
 # ╔═╡ 952f60d0-0458-11f2-9bcc-5760ddfb9715
 md"""
 ## Behind the scenes
@@ -160,11 +260,13 @@ begin
 	L = include(joinpath(@__DIR__, "lessons.jl"))
 end;
 
-# ╔═╡ 952f60d0-0458-11f2-b877-437539d61cd5
+# ╔═╡ ca627fc0-0459-11f2-ba91-6f92f672f613
 begin
 	const BLUE, GREY = :steelblue, :gray75
 	people(n) = n == 1 ? "1 person" : "$n people"
 	readable(name) = uppercasefirst(replace(string(name), '_' => ' '))
+	# Numbers on the axes: 10000 rather than 1×10⁴, and nothing at fractions
+	whole(values) = [isinteger(v) ? string(Int(v)) : "" for v in values]
 	days_late(days) = days < 0.5 ? "on time" : "$(round(Int, days)) days late"
 end;
 
@@ -232,6 +334,63 @@ function timeline_chart((; segments, result))
 	figure
 end
 
+# ╔═╡ ca627fc0-0459-11f2-afa3-ed8d63c3adbf
+"Draw the staff at work in each area over time, and the delays of the projects."
+function organization_chart(data, limits)
+	figure = Figure(size = (700, 760))
+	axes = map(enumerate(L.GUI_AREAS)) do (i, area)
+		history = data.histories[i]
+		full = round(Int, 100 * L.share_full(history, limits[i]))
+		ax = Axis(figure[i, 1]; ylabel = "People", xtickformat = whole, ytickformat = whole,
+		          title = "$(L.AREA_TITLES[area]): nobody free $full% of the time")
+		stairs!(ax, history.times, history.values; step = :post, color = BLUE)
+		hlines!(ax, limits[i]; color = :firebrick, linestyle = :dash,
+		        yautolimits = limits[i] <= 1.5 * maximum(history.values))
+		ax
+	end
+	axes[end].xlabel = "Working days"
+	linkxaxes!(axes...)
+	average = sum(data.delays) / length(data.delays)
+	ax = Axis(figure[4, 1]; xlabel = "Delay, in working days", ylabel = "Projects",
+	          xtickformat = whole, ytickformat = whole,
+	          title = "Mean project delay: $(round(Int, average)) days")
+	hist!(ax, data.delays; bins = L.bin_edges(data.delays), color = BLUE)
+	figure
+end
+
+# ╔═╡ ca627fc0-0459-11f2-b41b-134dfc884cdd
+"Draw the mean delay in each run, and the average of the runs so far."
+function chance_chart(delays)
+	figure = Figure(size = (700, 320))
+	left = Axis(figure[1, 1]; title = "Each run", xlabel = "Mean delay, in working days",
+	            ylabel = "Runs", xtickformat = whole, ytickformat = whole)
+	hist!(left, delays; bins = L.bin_edges([0.0; delays]), color = BLUE)
+	averages = cumsum(delays) ./ eachindex(delays)
+	right = Axis(figure[1, 2]; title = "Average so far: $(round(Int, averages[end])) days",
+	             xlabel = "Runs", ylabel = "Working days", xtickformat = whole)
+	scatterlines!(right, averages; color = BLUE, markersize = 6)
+	limits!(right, 0, max(10, length(delays)) + 1, 0, 1.1 * maximum(averages))
+	figure
+end
+
+# ╔═╡ 978bd1f0-0459-11f2-8928-979486f76a0b
+my_result = let
+	staffing = L.make_staffing(project_management = my_management,
+	                           development = my_development, testing = my_testing)
+	delays = L.many_runs(20, 10, staffing).mean_delays
+	mean_delay = sum(delays) / length(delays)
+	(; people = L.total_staff(staffing), mean_delay, met = mean_delay <= 200)
+end;
+
+# ╔═╡ 978bd1f0-0459-11f2-a306-1d0993b9f808
+"Say whether the target of the exercise is met."
+function exercise_message((; people, mean_delay, met))
+	delay = round(Int, mean_delay)
+	Markdown.parse(met ? "**Target met with $people people.** The mean delay is $delay days." :
+	                     "**Not yet.** With $people people the mean delay is $delay days, " *
+	                     "and the target is 200.")
+end
+
 # ╔═╡ Cell order:
 # ╟─952b6930-0458-11f2-ac66-15978beed2c2
 # ╟─952f60d0-0458-11f2-96e8-53cf8e2794be
@@ -250,9 +409,27 @@ end
 # ╟─952f60d0-0458-11f2-85e0-5f51c9171eb2
 # ╟─952f60d0-0458-11f2-9e6b-adc63285d366
 # ╟─d701a8b0-0458-11f2-ba40-613af773da3f
+# ╟─ca627fc0-0459-11f2-87fb-41b1b64f799a
+# ╟─978bd1f0-0459-11f2-9456-d3aac4865ed6
+# ╟─978bd1f0-0459-11f2-bc39-0be19b8c5074
+# ╟─978bd1f0-0459-11f2-8677-bfd0f031b2b4
+# ╟─978bd1f0-0459-11f2-8cb5-bb0d890ce7fc
+# ╟─978bd1f0-0459-11f2-ba4c-9bdd82213b6e
+# ╟─978bd1f0-0459-11f2-8726-adea94dc7c52
+# ╟─978bd1f0-0459-11f2-a5ef-bd420aafef62
+# ╟─978bd1f0-0459-11f2-9793-873ba4a806b1
+# ╟─978bd1f0-0459-11f2-bc0d-b96c5da3eacb
+# ╟─978bd1f0-0459-11f2-89c4-6b098f935179
+# ╟─978bd1f0-0459-11f2-a41e-cb419e77f988
+# ╟─978bd1f0-0459-11f2-90eb-9db95f91cee8
+# ╟─978bd1f0-0459-11f2-a3fc-632ee3b2f1c6
 # ╟─952f60d0-0458-11f2-9bcc-5760ddfb9715
 # ╠═952f60d0-0458-11f2-b2b6-4782c5a29eb2
-# ╠═952f60d0-0458-11f2-b877-437539d61cd5
+# ╠═ca627fc0-0459-11f2-ba91-6f92f672f613
 # ╠═09942190-0459-11f2-92aa-95e0d5b1a1dc
 # ╠═09942190-0459-11f2-862e-492e6506af0b
 # ╠═952f60d0-0458-11f2-98d6-956da75c9432
+# ╠═ca627fc0-0459-11f2-afa3-ed8d63c3adbf
+# ╠═ca627fc0-0459-11f2-b41b-134dfc884cdd
+# ╠═978bd1f0-0459-11f2-8928-979486f76a0b
+# ╠═978bd1f0-0459-11f2-a306-1d0993b9f808
