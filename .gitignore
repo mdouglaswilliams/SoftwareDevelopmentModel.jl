@@ -1,6 +1,7 @@
 # Manifest.toml is kept, so that a run can be repeated with the same package versions. The
-# window's isn't, as the results don't depend on its packages.
+# window's and the notebook's aren't, as the results don't depend on their packages.
 /gui/Manifest.toml
+/notebook/Manifest.toml
 *.jl.cov
 *.jl.*.cov
 *.jl.mem
