@@ -100,13 +100,13 @@ Three people would be busy for only 86% of their time. That is below the minimum
 Move the minimum down to 0.85 and the design is on time, with three people. At 0.7 or lower every activity is on time. The cost is people who are partly idle, which is the choice that a manager has to make.
 """)
 
-# ╔═╡ 545e4302-045d-11f2-a4a6-1754ba6ce1c7
+# ╔═╡ 78ba5bb0-045f-11f2-a27f-a514fde27648
 md"""
 ## 3. Competing for staff
 
 Now two projects of 10,000 lines share the same project managers, who do the first activity, planning. Developers and testers are still unlimited. From here on, the minimum utilization is always 0.95.
 
-A project's **criticality** says how much the organization depends on it: up to 5 is routine, up to 8 is important, and above that is critical. If there aren't enough people, a project in a higher category takes them from one in a lower category, even in the middle of the work.
+A project's **criticality** says how much the organization depends on it: up to 5 is routine, up to 8 is important, and above that is critical. If there aren't enough people, a project in a higher category takes them from one in a lower category, even in the middle of the work. The chart is grey where a project waits.
 """
 
 # ╔═╡ 952f60d0-0458-11f2-a3c5-394b5c2d5493
@@ -287,11 +287,13 @@ let
 	delay_chart(L.activity_plan(project; min_utilization))
 end
 
-# ╔═╡ 952f60d0-0458-11f2-98d6-956da75c9432
+# ╔═╡ 78ba5bb0-045f-11f2-9172-b3dbec28e7f4
 "Draw the staff of each project over time, with grey where it waits for people."
 function timeline_chart((; segments, result))
 	figure = Figure(size = (700, 420))
 	most = maximum(s.staff for s in segments)
+	# The shortest wait that the word fits in
+	room = 0.09 * maximum(s.to for s in segments)
 	axes = map(enumerate(result.projects)) do (i, project)
 		ax = Axis(figure[i, 1]; ylabel = "People", yticks = 0:max(1, most),
 		          title = "$(project.name) project, $(project.category.name): " *
@@ -300,8 +302,9 @@ function timeline_chart((; segments, result))
 			s.project == project.name || continue
 			if s.staff == 0
 				vspan!(ax, s.from, s.to; color = GREY)
-				text!(ax, (s.from + s.to) / 2, most / 2; text = "waiting",
-				      align = (:center, :center), fontsize = 13)
+				s.to - s.from < room ||
+					text!(ax, (s.from + s.to) / 2, most / 2; text = "waiting",
+					      align = (:center, :center), fontsize = 13)
 			else
 				poly!(ax, Rect2(s.from, 0, s.to - s.from, s.staff); color = BLUE,
 				      strokecolor = :white, strokewidth = 1)
@@ -412,7 +415,7 @@ exercise_message(my_result)
 # ╟─952f60d0-0458-11f2-a3b8-5398fe9044e1
 # ╟─952f60d0-0458-11f2-81e7-77942842772d
 # ╟─952f60d0-0458-11f2-ad37-25da883fd72f
-# ╟─545e4302-045d-11f2-a4a6-1754ba6ce1c7
+# ╟─78ba5bb0-045f-11f2-a27f-a514fde27648
 # ╟─952f60d0-0458-11f2-a3c5-394b5c2d5493
 # ╟─952f60d0-0458-11f2-85e0-5f51c9171eb2
 # ╟─952f60d0-0458-11f2-9e6b-adc63285d366
@@ -436,7 +439,7 @@ exercise_message(my_result)
 # ╠═ca627fc0-0459-11f2-ba91-6f92f672f613
 # ╠═09942190-0459-11f2-92aa-95e0d5b1a1dc
 # ╠═09942190-0459-11f2-862e-492e6506af0b
-# ╠═952f60d0-0458-11f2-98d6-956da75c9432
+# ╠═78ba5bb0-045f-11f2-9172-b3dbec28e7f4
 # ╠═ca627fc0-0459-11f2-afa3-ed8d63c3adbf
 # ╠═ca627fc0-0459-11f2-b41b-134dfc884cdd
 # ╠═978bd1f0-0459-11f2-8928-979486f76a0b

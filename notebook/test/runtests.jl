@@ -102,6 +102,23 @@ end
     @test isempty(red_cells())
 end
 
+"How many waits have a label in lesson 3's chart, if the second project starts on a day."
+wait_labels(day) = in_notebook(quote
+    timeline = L.staff_timeline(L.make_staffing(project_management = 1);
+                                min_utilization = 0.95) do develop
+        develop(L.make_project(:First, :applications, 10_000, 1))
+        develop(L.make_project(:Second, :applications, 10_000, 1); at = $day)
+    end
+    axes = filter(block -> block isa Axis, timeline_chart(timeline).content)
+    sum(count(plot -> plot isa CairoMakie.Text, ax.scene.plots) for ax in axes)
+end)
+
+# The first project has the manager until day 32
+@testset "a wait has a label only if there is room for it" begin
+    @test wait_labels(5) == 1
+    @test wait_labels(30) == 0
+end
+
 @testset "lessons 4 to 6 work at both ends of their controls, in time to feel live" begin
     lowest = (projects = 10, run_number = 0, org_management = 20, org_development = 100,
               org_testing = 50, runs = 1, my_management = 20, my_development = 100,
