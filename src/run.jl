@@ -68,22 +68,28 @@ which is a lot of output.
 
 A project's delay is the time its activities took beyond their estimated development times.
 
-Return the maximum assigned staff, as a list of `name => variable` pairs with one observation
-for each run.
+Return the results as `(; maximums, delays, mean_delays, longest_delays)`. All of them are
+variables that keep their history, so EventLoom's `plot_history` can plot them:
+
+- `maximums`: the maximum assigned staff in each run, as a list of `name => variable` pairs
+- `delays`: the delay of every project in every run
+- `mean_delays` and `longest_delays`: the mean and the longest project delay in each run
 """
 function run_model(n::Int; runs::Int = 1, staffing = UNLIMITED_STAFFING, trace::Bool = false)
     maximums = [name => Variable{Int}(; data = :tally, history = true)
                 for (name, _) in staffing]
-    mean_delay = Variable{Float64}(; data = :tally)
-    longest_delay = Variable{Float64}(; data = :tally)
+    delays, mean_delays, longest_delays =
+        (Variable{Float64}(; data = :tally, history = true) for _ in 1:3)
     for run in 0:(runs - 1)
         (; areas, projects) = simulate_projects(n, run, staffing; trace)
-        for ((_, maximum), area) in zip(maximums, areas)
-            maximum[] = area.assigned.stats.max
+        for ((_, most_staff), area) in zip(maximums, areas)
+            most_staff[] = area.assigned.stats.max
         end
-        delays = delay_variable(projects)
-        mean_delay[] = delays.stats.mean
-        longest_delay[] = delays.stats.max
+        for project in projects
+            delays[] = project.cum_delay
+        end
+        mean_delays[] = sum(p.cum_delay for p in projects) / length(projects)
+        longest_delays[] = maximum(p.cum_delay for p in projects)
         if runs == 1
             print_area_stats(areas)
             print_stats(delays; title = "Project delay, in days")
@@ -92,21 +98,12 @@ function run_model(n::Int; runs::Int = 1, staffing = UNLIMITED_STAFFING, trace::
         end
     end
     println("\nModel results after $runs run", runs == 1 ? "" : "s")
-    for (name, maximum) in maximums
-        print_stats(maximum; title = "Functional area: $name")
+    for (name, most_staff) in maximums
+        print_stats(most_staff; title = "Functional area: $name")
     end
-    print_stats(mean_delay; title = "Mean project delay, in days")
-    print_stats(longest_delay; title = "Longest project delay, in days")
-    maximums
-end
-
-"Return a variable with the delay of each project as an observation."
-function delay_variable(projects)
-    delays = Variable{Float64}(; data = :tally)
-    for project in projects
-        delays[] = project.cum_delay
-    end
-    delays
+    print_stats(mean_delays; title = "Mean project delay, in days")
+    print_stats(longest_delays; title = "Longest project delay, in days")
+    (; maximums, delays, mean_delays, longest_delays)
 end
 
 "Print the statistics of each functional area."

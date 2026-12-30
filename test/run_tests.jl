@@ -1,5 +1,6 @@
 # Tests of the development and functional area processes together, and of src/run.jl.
 
+using EventLoom: history_data
 using SoftwareDevelopmentModel: ACTIVITIES, PROJECT_TYPES, PROJECT_SIZES, Project,
     UNLIMITED_STAFFING, activity_staffing, development_time, programmer_months, run_model,
     simulate, simulate_projects
@@ -142,7 +143,7 @@ end
 
 @testset "run_model of many runs gathers each run's maximum assigned staff" begin
     local maximums
-    output = printed(() -> maximums = run_model(10; runs = 12))
+    output = printed(() -> maximums = run_model(10; runs = 12).maximums)
     @test occursin(".........|..\n", output)
     @test occursin("Model results after 12 runs\n", output)
     @test !occursin("assigned staff", output)
@@ -220,4 +221,13 @@ end
         @test printed_stat(output, title, "mean") ≈ sum(values) / 4
     end
     @test !occursin("Project delay, in days", output)
+end
+
+@testset "run_model returns the delays, with their histories to plot: $runs runs" for runs in (1, 4)
+    each = [[p.cum_delay for p in simulate_projects(10, run).projects] for run in 0:(runs - 1)]
+    local results
+    printed(() -> results = run_model(10; runs))
+    @test history_data(results.delays).values == reduce(vcat, each)
+    @test history_data(results.mean_delays).values ≈ sum.(each) ./ 10
+    @test history_data(results.longest_delays).values == maximum.(each)
 end

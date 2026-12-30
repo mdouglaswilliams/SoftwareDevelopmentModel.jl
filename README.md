@@ -47,16 +47,22 @@ run_model(100; staffing = [:project_management => 50, :development => 200,
 The run number seeds the random numbers, so the results are the same every time with the
 same versions of Julia and the packages.
 
-`run_model` returns the most staff each area needed in each run. If
+`run_model` returns its results: the most staff each area needed in each run, the delay of
+every project, and the mean and the longest delay in each run. If
 [Plots.jl](https://github.com/JuliaPlots/Plots.jl) is installed in your main Julia
-environment, you can plot a histogram of them:
+environment, you can plot histograms of them:
 
 ```julia
 using EventLoom, Plots
 
-maximums = run_model(100; runs = 500)
-area, staff = maximums[2]
+results = run_model(100; runs = 500)
+
+area, staff = results.maximums[2]
 plot_history(staff; title = "Most $area staff needed")
+
+plot_history(results.delays; title = "Project delays, in days")
+plot_history(results.mean_delays; title = "Mean project delay in a run, in days")
+plot_history(results.longest_delays; title = "Longest project delay in a run, in days")
 ```
 
 ## The model
