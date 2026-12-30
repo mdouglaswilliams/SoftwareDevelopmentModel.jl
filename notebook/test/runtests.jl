@@ -196,7 +196,7 @@ plain_text(html) = strip(replace(html, r"<[^>]*>" => ""))
         if lesson == 6
             @test plain_text(drawn) == plain_text(cells[6].output.body)
         else
-            titles = [m[1] for m in eachmatch(r"<text class=\"title\"[^>]*>([^<]*)<", drawn)]
+            titles = [m[1] for m in eachmatch(r"data-title=\"([^\"]*)\"", drawn)]
             @test titles == chart_titles(cells[lesson])
         end
     end
@@ -230,13 +230,16 @@ end
         data = match(r"<script id=\"web-data\"[^>]*>(.*?)</script>"s, html)[1]
         @test JSON.parse(data)["cells"] == [string(c.cell_id) for c in live_cells(notebook)]
         @test !occursin("Users", data) && !occursin("home", data)
-        # Moves the sliders in a browser
+        # Moves the sliders in a browser as wide as a computer's, a tablet's and a phone's
         browser = joinpath(@__DIR__, "web", "browser.js")
-        report = IOBuffer()
-        works = success(pipeline(ignorestatus(`$NODE $browser $page`); stdout = report,
-                                 stderr = report))
-        works || print(String(take!(report)))
-        @test works
+        for width in (1000, 650, 360)
+            picture = joinpath(folder, "page.png")
+            report = IOBuffer()
+            works = success(pipeline(ignorestatus(`$NODE $browser $page $picture $width`);
+                                     stdout = report, stderr = report))
+            works || print("At a width of $width: ", String(take!(report)))
+            @test works
+        end
         # The page can be shared, so it doesn't say where on the computer the notebook is
         state = match(r"pluto_statefile = \"data:;base64,([^\"]+)\"", html)[1]
         state = String(base64decode(state))

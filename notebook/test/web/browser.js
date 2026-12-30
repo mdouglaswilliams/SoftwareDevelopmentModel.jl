@@ -2,8 +2,8 @@
 //
 //     node browser.js page.html [picture.png [width [dark]]]
 //
-// It fails if a lesson isn't drawn, if a control doesn't change the lessons it should, or if the
-// page has an error. It can also save a picture of the page. CHROME can name the browser to use.
+// It fails if a lesson isn't drawn, if a control doesn't change the lessons it should, if the text
+// of a chart is too small to read or doesn't fit, or if the page has an error. It can also save a picture of the page. CHROME can name the browser to use.
 "use strict"
 
 const { spawn } = require("child_process")
@@ -110,6 +110,48 @@ async function main() {
         // In Pluto the charts take long the first time, but not here
         if (await run('document.body.innerText.includes("minute or two")'))
             errors.push("the page says that the charts take a minute or two")
+        // Lesson 5's are below each other on a narrow page
+        if (await run('/left chart|right one/.test(document.body.innerText)'))
+            errors.push("the page says that charts are on the left and right")
+
+        // The problems with the text of the charts, at most two for each lesson
+        const checkText = async when => {
+            const problems = await run(`[...document.querySelectorAll(".live-result")].flatMap(
+                (result, i) => {
+                    const chart = result.querySelector("svg")
+                    if (!chart) return []
+                    const box = chart.getBoundingClientRect()
+                    const scale = box.width / chart.viewBox.baseVal.width
+                    const wrong = [...chart.querySelectorAll("text")].flatMap(text => {
+                        const { left, right, top, bottom } = text.getBoundingClientRect()
+                        const size = scale * parseFloat(getComputedStyle(text).fontSize)
+                        return [
+                            ...(size < 11 ? ["is only " + size.toFixed(1) + " pixels high"] : []),
+                            ...(left < box.left - 1 || right > box.right + 1 ||
+                                top < box.top - 1 || bottom > box.bottom + 1 ? ["is cut off"] : []),
+                        ].map(problem => "lesson " + (i + 1) + ": '" + text.textContent + "' " +
+                                         problem)
+                    })
+                    const boxes = [...chart.querySelectorAll("text")].map(text =>
+                        [text.textContent, text.getBoundingClientRect()])
+                    boxes.forEach(([a, p], j) => boxes.slice(j + 1).forEach(([b, q]) => {
+                        // Lines of text have some space above and below them
+                        if (p.left < q.right && q.left < p.right &&
+                            p.top + 3 < q.bottom && q.top + 3 < p.bottom)
+                            wrong.push("lesson " + (i + 1) + ": '" + a + "' overlaps '" + b + "'")
+                    }))
+                    for (const group of chart.querySelectorAll("[data-title]")) {
+                        const title = [...group.querySelectorAll(".title")]
+                            .map(line => line.textContent).join(" ")
+                        if (title !== group.dataset.title)
+                            wrong.push("lesson " + (i + 1) + ": the title '" +
+                                       group.dataset.title + "' isn't complete")
+                    }
+                    return wrong.slice(0, 2)
+                })`)
+            errors.push(...problems.map(problem => `${problem} (${when})`))
+        }
+        await checkText("at the start")
 
         if (picture && errors.length === 0) {
             const height = await run("document.documentElement.scrollHeight")
@@ -136,6 +178,19 @@ async function main() {
             if (wrong.length > 0) errors.push(`${name} changes lesson ${wrong}`)
             if (changed.length === 0) errors.push(`${name} changes nothing`)
             before = after
+            await checkText(`${name} at its ${end}`)
+        }
+        // The charts are laid out again when a phone is turned
+        if (errors.length === 0) {
+            const chartWidth = () => run(
+                'document.querySelector("#live-result-1 svg").viewBox.baseVal.width')
+            const old = await chartWidth()
+            await call("Emulation.setDeviceMetricsOverride",
+                       { width: Number(width) < 600 ? 800 : 360, height: 900,
+                         deviceScaleFactor: 1, mobile: false })
+            await sleep(500)
+            if (await chartWidth() === old) errors.push("the charts keep the width of the old page")
+            await checkText("after the page changed its width")
         }
         await call("Target.closeTarget", { targetId })
         sessionId = undefined

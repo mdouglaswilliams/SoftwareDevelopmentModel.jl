@@ -16,19 +16,24 @@ const NOTICE = """
 the notebook</a> on your computer.</p></noscript>
 """
 
-# Only true in Pluto, where Julia has to start first
-const SLOW_START = "<p>If the charts are still missing, wait a little. " *
-                   "The first time takes a minute or two.</p>"
+# What is only true in Pluto, and what the page says instead
+const REWORDED = (
+    # Julia has to start first
+    "<p>If the charts are still missing, wait a little. " *
+    "The first time takes a minute or two.</p>" => "",
+    # On a phone, they are below each other
+    "The left chart shows" => "The first chart shows",
+    "The right one shows" => "The second one shows")
 
-"Leave the paragraph `html` out of the output of the one cell that has it."
-function leave_out!(notebook, html)
-    has_it(cell) = cell.output.body isa String && occursin(html, cell.output.body)
+"Change the text `old` in the output of the one cell that has it to `new`."
+function reword!(notebook, (old, new))
+    has_it(cell) = cell.output.body isa String && occursin(old, cell.output.body)
     cells = filter(has_it, notebook.cells)
-    length(cells) == 1 || error("$(length(cells)) cells have the text to leave out: $html")
+    length(cells) == 1 || error("$(length(cells)) cells have the text to change: $old")
     cell = only(cells)
     (; output) = cell
     fields = NamedTuple(name => getfield(output, name) for name in fieldnames(typeof(output)))
-    cell.output = Pluto.CellOutput(; fields..., body = replace(output.body, html => ""))
+    cell.output = Pluto.CellOutput(; fields..., body = replace(output.body, old => new))
 end
 
 page = get(ARGS, 1, joinpath(@__DIR__, "teaching.html"))
@@ -41,7 +46,7 @@ try
     for cell in notebook.cells
         cell.errored && error("a cell of the notebook failed: $(cell.output.body[:msg])")
     end
-    leave_out!(notebook, SLOW_START)
+    foreach(change -> reword!(notebook, change), REWORDED)
     # The page doesn't need to say which folder the notebook was in
     notebook.path = basename(path)
     # Without the link to run it on a public server, which can't find the model

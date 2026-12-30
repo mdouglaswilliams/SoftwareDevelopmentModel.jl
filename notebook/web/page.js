@@ -18,8 +18,12 @@ function draw(lesson, i) {
     const values = {}
     for (const name of lesson.controls) values[name] = controls[name][element(name).value]
     const result = document.querySelector(`#live-result-${i + 1}`)
+    const { paddingLeft, paddingRight } = getComputedStyle(result)
+    const room = result.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight)
     try {
-        result.innerHTML = lesson.draw(values, projects)
+        // At least 280, so that a chart always has room for its labels
+        const width = Math.round(Math.min(700, Math.max(280, room)))
+        result.innerHTML = lesson.draw(values, projects, width)
     } catch (error) {
         result.textContent = "This result couldn't be drawn."
         throw error
@@ -50,6 +54,13 @@ function start() {
             })
         })
         moved.add(name)
+    })
+    // The charts are laid out for the width of the page, which changes when a phone is turned
+    let width = innerWidth
+    addEventListener("resize", () => {
+        if (innerWidth === width) return
+        width = innerWidth
+        requestAnimationFrame(() => Lessons.forEach(draw))
     })
 }
 
