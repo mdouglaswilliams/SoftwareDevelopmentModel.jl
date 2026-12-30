@@ -1,5 +1,7 @@
 # Software Development Model
 
+[![CI](https://github.com/mdouglaswilliams/SoftwareDevelopmentModel.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/mdouglaswilliams/SoftwareDevelopmentModel.jl/actions/workflows/CI.yml)
+
 A simulation of a software development organization, in Julia. Projects of random type,
 size and criticality arrive, and each one goes through planning, design, coding and testing.
 The organization is a matrix: each activity is staffed by a functional area, such as
