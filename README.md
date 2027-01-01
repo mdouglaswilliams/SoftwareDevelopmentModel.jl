@@ -183,9 +183,9 @@ runs:
 
 | Functional area | Mean | Lowest | Highest |
 |---|---|---|---|
-| Project management | 393 | 31 | 1,757 |
-| Development | 1,216 | 200 | 5,758 |
-| Testing | 712 | 81 | 3,899 |
+| Project management | 396 | 36 | 1,760 |
+| Development | 1,244 | 219 | 5,758 |
+| Testing | 719 | 95 | 3,899 |
 | Maintenance | 0 | 0 | 0 |
 
 The range is wide because a few systems projects are very large. Utilization is always 0
@@ -196,11 +196,11 @@ In the same 500 runs, the delays come only from asking for fewer people than the
 
 | Project delay in a run, in days | Mean | Lowest | Highest |
 |---|---|---|---|
-| Mean of the projects | 17.4 | 12.2 | 24.8 |
-| Longest | 72.2 | 48.8 | 85.7 |
+| Mean of the projects | 16.3 | 11.7 | 23.4 |
+| Longest | 72.0 | 48.8 | 85.7 |
 
 With the limited staff in the example above, the mean delay in one run rises from 19 days to
-358, and the longest from 68 days to 1,619.
+384, and the longest from 68 days to 1,705.
 
 ### Always asking for enough people
 
@@ -209,10 +209,10 @@ it with the default of 0.95, for the same projects as above and unlimited staff:
 
 | Mean over 500 runs | 0.95 | 0 |
 |---|---|---|
-| Mean project delay, in days | 17.4 | 0 |
-| Longest project delay, in days | 72.2 | 0 |
-| Staff time, as a share of the work | 100.7% | 102.0% |
-| Most development staff needed | 1,216 | 1,219 |
+| Mean project delay, in days | 16.3 | 0 |
+| Longest project delay, in days | 72.0 | 0 |
+| Staff time, as a share of the work | 100.8% | 101.9% |
+| Most development staff needed | 1,244 | 1,247 |
 
 With limited staff it matters less, as most of the delay is then waiting for staff.
 
@@ -220,6 +220,7 @@ With limited staff it matters less, as most of the delay is then waiting for sta
 
 The projects, formulas, activities and rules are the same. These are different:
 
+- The effort of a utility project has the coefficient that Boehm published, 3.0. In Racket, it is 2.0.
 - The random numbers, so the results of a run aren't the same as in Racket. The two versions
   haven't been compared side by side.
 - The staffing rules make a list of the staffing changes, and the functional area sends them

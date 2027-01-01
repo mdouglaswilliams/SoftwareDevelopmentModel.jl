@@ -329,7 +329,7 @@ class Simulation {
 
 const TYPES = [
     { name: "applications", effort: 2.4, exponent: 1.05, timeExponent: 0.38 },
-    { name: "utility", effort: 2.0, exponent: 1.12, timeExponent: 0.35 },
+    { name: "utility", effort: 3.0, exponent: 1.12, timeExponent: 0.35 },
     { name: "systems", effort: 3.6, exponent: 1.20, timeExponent: 0.32 },
 ]
 

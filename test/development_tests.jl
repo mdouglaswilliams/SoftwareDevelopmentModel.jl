@@ -34,20 +34,20 @@ end
     @test_throws ArgumentError next_activity(Activity(:lunch, :development, 0.1, 0.1))
 end
 
-# At 1000 lines of code, a utility project takes 2.0 programmer months in all.
+# At 1000 lines of code, a utility project takes 3.0 programmer months in all.
 @testset "an activity takes its share of the project's effort and time" begin
     project = project_of(:utility, 1000)
     coding = ACTIVITIES[4]
-    @test programmer_months(coding, project) ≈ 0.72
-    @test development_time(coding, project) ≈ 19.7557 / 20 atol = 1e-4
+    @test programmer_months(coding, project) ≈ 1.08
+    @test development_time(coding, project) ≈ 22.7680 / 20 atol = 1e-4
 end
 
-# The expected values below were worked out separately from the Racket formulas.
+# The expected values below were worked out separately from the formulas.
 
 @testset "less than one person's work gets one person, partly used" begin
     result = staffings(project_of(:utility, 1000))
     @test first.(result) == [1, 1, 1, 1, 1]
-    @test last.(result) ≈ [0.2897, 0.5286, 0.7218, 0.7289, 0.5231] atol = 1e-4
+    @test last.(result) ≈ [0.3770, 0.6879, 0.9395, 0.9487, 0.6808] atol = 1e-4
 end
 
 @testset "staffing rounds up when everyone is at least 95% used" begin

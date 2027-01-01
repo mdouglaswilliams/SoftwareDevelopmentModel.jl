@@ -71,14 +71,14 @@ end
 
     # Lesson 4
     delay(staff...) = round(Int, mean(L.run_data(50, 3, staffing(staff...), 0.95).delays))
-    @test delay(100, 500, 250) == 1729
-    @test delay(100, 1000, 250) == 359
+    @test delay(100, 500, 250) == 1724
+    @test delay(100, 1000, 250) == 409
     @test delay(200, 500, 250) > 1400 && delay(100, 500, 500) > 1400
-    @test delay(100, 1000, 500) == 343
-    @test delay(200, 1000, 250) == 180
+    @test delay(100, 1000, 500) == 376
+    @test delay(200, 1000, 250) == 229
     data = L.run_data(50, 3, staffing(100, 1000, 250), 0.95)
     @test argmax(L.share_full.(data.histories, (100, 1000, 250))) == 3
-    # The part of the 359 days that is in planning
+    # The part of the 409 days that is in planning
     (; segments, result) = L.staff_timeline(staffing(100, 1000, 250);
                                             min_utilization = 0.95) do develop
         @schedule at 0.0 project_generator(50, 3, develop)
@@ -90,12 +90,12 @@ end
 
     # Lesson 5
     delays = L.many_runs(20, 100, staffing(200, 1000, 500)).mean_delays
-    @test [round(Int, mean(delays[1:n])) for n in (4, 5, 50, 100)] == [17, 165, 44, 102]
+    @test [round(Int, mean(delays[1:n])) for n in (4, 5, 50, 100)] == [15, 162, 43, 101]
     @test count(<(30), delays) == 90
 
     # Lesson 6
     delays = L.many_runs(20, 10, staffing(180, 900, 250)).mean_delays
-    @test round(Int, mean(delays)) == 192
+    @test round(Int, mean(delays)) == 190
     @test sum(sort(delays)[9:10]) > 0.9 * sum(delays)
 end
 

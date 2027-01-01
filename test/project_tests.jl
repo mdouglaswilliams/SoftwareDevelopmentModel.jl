@@ -56,18 +56,18 @@ end
 # effort = a * KDSI^b, time = 2.5 * effort^c.
 @testset "COCOMO effort in programmer months, at 10 KDSI" begin
     @test programmer_months(make_project(:applications)) ≈ 26.9284 atol = 1e-3
-    @test programmer_months(make_project(:utility)) ≈ 26.3651 atol = 1e-3
+    @test programmer_months(make_project(:utility)) ≈ 39.5477 atol = 1e-3
     @test programmer_months(make_project(:systems)) ≈ 57.0562 atol = 1e-3
 end
 
 @testset "COCOMO effort at 1 KDSI is the type's coefficient" begin
     @test programmer_months(make_project(:applications; lines_of_code = 1000)) ≈ 2.4
-    @test programmer_months(make_project(:utility; lines_of_code = 1000)) ≈ 2.0
+    @test programmer_months(make_project(:utility; lines_of_code = 1000)) ≈ 3.0
     @test programmer_months(make_project(:systems; lines_of_code = 1000)) ≈ 3.6
 end
 
 @testset "COCOMO development time in months, at 10 KDSI" begin
     @test development_time(make_project(:applications)) ≈ 8.7382 atol = 1e-3
-    @test development_time(make_project(:utility)) ≈ 7.8578 atol = 1e-3
+    @test development_time(make_project(:utility)) ≈ 9.0559 atol = 1e-3
     @test development_time(make_project(:systems)) ≈ 9.1192 atol = 1e-3
 end
