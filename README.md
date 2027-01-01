@@ -13,7 +13,8 @@ With unlimited staff, the model answers the question: how many people would each
 for no project ever to wait for staff? With limited staff, it shows how projects compete for
 them.
 
-It is a port of a model written in Racket in 2011. It uses
+The primary source of the model is M. Douglas Williams's 1990 dissertation on knowledge-based
+simulation: see [Origins](#origins). This version is a port of one written in Racket in 2011. It uses
 [EventLoom.jl](https://github.com/mdouglaswilliams/EventLoom.jl) for the simulation and
 [Retiform.jl](https://github.com/mdouglaswilliams/Retiform.jl) for the staffing rules.
 
@@ -143,7 +144,7 @@ in [notebook/web/charts.js](notebook/web/charts.js). The tests compare them.
 | Criticality | Uniform from 0 to 10: routine up to 5, important up to 8, and critical above that |
 
 The effort and development time of a project come from its lines of code, with the formulas
-of Boehm's COCOMO model for each type.
+of Boehm's COCOMO model for each type, as given by Fairley: see [Origins](#origins).
 
 ### Activities
 
@@ -216,11 +217,42 @@ it with the default of 0.95, for the same projects as above and unlimited staff:
 
 With limited staff it matters less, as most of the delay is then waiting for staff.
 
+## Origins
+
+The primary source of this model is:
+
+> Williams, M. Douglas. *Construction of Dynamic Stochastic Simulation Models Using
+> Knowledge-Based Techniques*. Ph.D. dissertation, The University of Alabama in Huntsville,
+> 1990. UMI Order No. ADG90-32146.
+
+The equations for a project's effort and development time were taken from:
+
+> Fairley, Richard E. *Software Engineering Concepts*. McGraw-Hill, 1985.
+
+They are in turn from Barry Boehm's COCOMO model, which Boehm published in a book, and later
+described in a paper with the same title:
+
+> Boehm, Barry W. *Software Engineering Economics*. Prentice-Hall, 1981.
+>
+> Boehm, Barry W. "Software Engineering Economics". *IEEE Transactions on Software
+> Engineering*, SE-10(1), 4–21, January 1984.
+> [doi:10.1109/TSE.1984.5010193](https://doi.org/10.1109/TSE.1984.5010193)
+
+The model uses the coefficients of the basic COCOMO model: 2.4, 3.0 and 3.6. The equations in
+the paper are those of the intermediate model, whose effort coefficients are 3.2, 3.0 and 2.8.
+
+A general reference for the model, from which nothing specific is cited, was:
+
+> Widman, Lawrence E., Kenneth A. Loparo, and Norman R. Nielsen, eds. *Artificial Intelligence,
+> Simulation, and Modeling*. John Wiley & Sons, 1989.
+
+M. Douglas Williams wrote the Racket version in 2011, and this is a port of it.
+
 ## Differences from the Racket model
 
 The projects, formulas, activities and rules are the same. These are different:
 
-- The effort of a utility project has the coefficient that Boehm published, 3.0. In Racket, it is 2.0.
+- The effort of a utility project has the coefficient that Boehm published, 3.0. In Racket, it is 2.0, which was a typo.
 - The random numbers, so the results of a run aren't the same as in Racket. The two versions
   haven't been compared side by side.
 - The staffing rules make a list of the staffing changes, and the functional area sends them

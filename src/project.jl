@@ -1,6 +1,7 @@
 # The analytical project model, ported from project.rkt. A project has a type, a size, a
 # number of lines of code and a criticality. Its effort and development time are estimated
-# with the formulas from Boehm's COCOMO model.
+# with the formulas from Boehm's COCOMO model, taken from Richard E. Fairley's "Software
+# Engineering Concepts" (McGraw-Hill, 1985).
 
 # Project types
 
