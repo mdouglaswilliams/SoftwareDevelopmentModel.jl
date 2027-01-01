@@ -163,9 +163,9 @@ md"""
 
 # ╔═╡ 545e4302-045d-11f2-80d2-07f31de4dded
 PlutoUI.details("Show the answer", md"""
-It is development. With 1,000 developers instead of 500, the mean delay falls from 1,729 days to 359. Doubling the managers or the testers instead leaves it above 1,400.
+It is development. With 1,000 developers instead of 500, the mean delay falls from 1,724 days to 409. Doubling the managers or the testers instead leaves it above 1,400.
 
-The next step is a surprise. Now the testers are the ones who are most often all busy, but doubling them only brings the delay down to 343 days. Doubling the managers brings it to 180. What counts isn't how busy people are, but how long projects wait for them: about 325 of the 359 days of delay were in planning.
+The next step is a surprise. Now the testers are the ones who are most often all busy, but doubling them only brings the delay down to 376 days. Doubling the managers brings it to 229. What counts isn't how busy people are, but how long projects wait for them: about 325 of the 409 days of delay were in planning.
 """)
 
 # ╔═╡ 978bd1f0-0459-11f2-ba4c-9bdd82213b6e
@@ -189,7 +189,7 @@ md"""
 
 # ╔═╡ 978bd1f0-0459-11f2-bc0d-b96c5da3eacb
 PlutoUI.details("Show the answer", md"""
-It doesn't, not in 100 runs. After four runs the average is 17 days, and after the fifth it is 165. At 50 runs it is down to 44, and at 100 it is back up to 102.
+It doesn't, not in 100 runs. After four runs the average is 15 days, and after the fifth it is 162. At 50 runs it is down to 43, and at 100 it is back up to 101.
 
 In 90 of the 100 runs the mean delay is under 30 days. In a few, one enormous project takes everyone, and the delay is hundreds or even thousands of days. Those few runs decide the average. So the average alone hides what usually happens, and a handful of runs can hide what sometimes happens.
 """)
@@ -212,7 +212,7 @@ Testers: $(@bind my_testing PlutoUI.Slider(50:50:1_000; default = 250, show_valu
 
 # ╔═╡ 545e4302-045d-11f2-9b2a-6b0ba3a5d509
 PlutoUI.details("Show a good answer", md"""
-180 managers, 900 developers and 250 testers do it, with 1,330 people and a mean delay of 192 days. No other position of these sliders does it with that few.
+180 managers, 900 developers and 250 testers do it, with 1,330 people and a mean delay of 190 days. No other position of these sliders does it with that few.
 
 Most of the delay comes from two of the ten runs, as lesson 5 would lead you to expect. Is it worth hiring for them? That question has no answer in the model.
 """)

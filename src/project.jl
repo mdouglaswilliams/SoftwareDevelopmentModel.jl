@@ -21,7 +21,7 @@ end
 "The project types, in the order the project generator draws them."
 const PROJECT_TYPES = (
     ProjectType(:applications, 2.4, 1.05, 0.38),
-    ProjectType(:utility, 2.0, 1.12, 0.35),
+    ProjectType(:utility, 3.0, 1.12, 0.35),
     ProjectType(:systems, 3.6, 1.20, 0.32),
 )
 
